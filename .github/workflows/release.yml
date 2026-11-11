@@ -1,0 +1,77 @@
+# Continuous Deployment: publishing a GitHub release (e.g. v0.1.0) applies the
+# infrastructure and uploads the frontend. Same pattern as the Lab 5.3 challenge.
+name: Release - deploy to AWS
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  tests:
+    name: Python unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+
+  deploy:
+    name: Terraform apply
+    needs: tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      TF_VAR_opentripmap_api_key: ${{ secrets.OPENTRIPMAP_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Extract backend config
+        run: |
+          cat << EOF > backend.conf
+          bucket       = "${S3_BUCKET}"
+          key          = "tripplanner/terraform.tfstate"
+          region       = "${AWS_REGION}"
+          use_lockfile = true
+          EOF
+        env:
+          S3_BUCKET: ${{ vars.s3_bucket }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false # clean stdout for `terraform output -raw`
+
+      - name: Terraform init
+        run: terraform init -backend-config=backend.conf -input=false -no-color
+
+      - name: Terraform validate
+        run: terraform validate -no-color
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve -input=false -no-color
+
+      - name: Publish the URLs in the job summary
+        run: |
+          echo "### Deployed 🚀" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frontend: $(terraform output -raw frontend_url)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API: $(terraform output -raw api_url)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- IAM mode: $(terraform output -raw iam_mode)" >> "$GITHUB_STEP_SUMMARY"

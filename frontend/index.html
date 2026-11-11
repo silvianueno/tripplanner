@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Group Trip Planner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%88%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="./" class="brand"><span class="brand-mark">✈</span> Group Trip Planner</a>
+    <span class="tagline">One itinerary the whole group enjoys</span>
+  </header>
+
+  <main id="app">
+    <!-- HOME: create a trip -->
+    <section id="view-home" class="view" hidden>
+      <div class="hero">
+        <h1>Plan a trip together,<br>without the group-chat chaos.</h1>
+        <p>Create a trip, share the link, everyone says what they like. We balance it fairly and explain every compromise.</p>
+      </div>
+      <form id="form-create" class="card">
+        <h2>New trip</h2>
+        <label>Your name <input name="creatorName" maxlength="40" required autocomplete="given-name"></label>
+        <label>Destination
+          <input name="destination" list="cities" maxlength="60" required placeholder="Barcelona, Rome, London…">
+          <datalist id="cities"><option>Barcelona</option><option>Rome</option><option>London</option></datalist>
+        </label>
+        <div class="row">
+          <label>Start <input type="date" name="startDate" required></label>
+          <label>End <input type="date" name="endDate" required></label>
+        </div>
+        <p class="hint">Up to 7 days. Demo cities have the best data.</p>
+        <button class="btn primary" type="submit">Create trip</button>
+      </form>
+      <div id="my-trips" class="card" hidden>
+        <h2>Your trips on this device</h2>
+        <ul id="my-trips-list" class="plain-list"></ul>
+      </div>
+    </section>
+
+    <!-- JOIN: someone opened an invite link -->
+    <section id="view-join" class="view" hidden>
+      <form id="form-join" class="card narrow">
+        <h2>You're invited to plan a trip 🎒</h2>
+        <p>Tell the group who you are, then share what you like.</p>
+        <label>Your name <input name="name" maxlength="40" required autocomplete="given-name"></label>
+        <button class="btn primary" type="submit">Join trip</button>
+      </form>
+    </section>
+
+    <!-- TRIP: dashboard, preferences wizard, itinerary -->
+    <section id="view-trip" class="view" hidden>
+      <div class="trip-header card">
+        <div>
+          <h1 id="trip-title">Trip</h1>
+          <p id="trip-dates" class="muted"></p>
+        </div>
+        <span id="trip-status" class="pill"></span>
+      </div>
+
+      <div id="invite-card" class="card" hidden>
+        <h3>Invite your group</h3>
+        <div class="invite-row">
+          <input id="invite-link" readonly>
+          <button id="btn-copy" class="btn" type="button">Copy</button>
+        </div>
+        <p class="hint">Anyone with this link can join. Open it in another browser or phone to add members.</p>
+      </div>
+
+      <div class="card">
+        <h3>Who's coming <span id="submitted-count" class="muted"></span></h3>
+        <ul id="members" class="members"></ul>
+      </div>
+
+      <!-- Preferences wizard -->
+      <div id="prefs" class="card" hidden>
+        <ol class="steps"><li data-step="1">Interests</li><li data-step="2">Style</li><li data-step="3">Swipe</li><li data-step="4">Anything else?</li></ol>
+
+        <div class="step" data-step="1">
+          <h3>How much do you like…</h3>
+          <div id="sliders" class="sliders"></div>
+          <button class="btn primary next" type="button">Next</button>
+        </div>
+
+        <div class="step" data-step="2" hidden>
+          <h3>Your travel style</h3>
+          <p class="label">Pace</p>
+          <div class="segmented" data-name="pace">
+            <button type="button" data-value="relaxed">🐢 Relaxed</button>
+            <button type="button" data-value="moderate">🚶 Moderate</button>
+            <button type="button" data-value="intense">🏃 Intense</button>
+          </div>
+          <p class="label">Budget</p>
+          <div class="segmented" data-name="budget">
+            <button type="button" data-value="low">€ Low</button>
+            <button type="button" data-value="medium">€€ Medium</button>
+            <button type="button" data-value="high">€€€ High</button>
+          </div>
+          <div class="nav"><button class="btn back" type="button">Back</button><button class="btn primary next" type="button">Next</button></div>
+        </div>
+
+        <div class="step" data-step="3" hidden>
+          <h3>Swipe the places <span id="swipe-progress" class="muted"></span></h3>
+          <div id="swipe-area">
+            <div id="swipe-card" class="swipe-card"></div>
+            <div class="swipe-buttons">
+              <button id="btn-dislike" class="btn round" type="button" title="Not for me (←)">👎</button>
+              <button id="btn-skip" class="btn ghost" type="button">Skip</button>
+              <button id="btn-like" class="btn round" type="button" title="I'd love this (→)">👍</button>
+            </div>
+          </div>
+          <p id="swipe-loading" class="muted" hidden>Loading places for this city…</p>
+          <div class="nav"><button class="btn back" type="button">Back</button><button class="btn primary next" type="button">Next</button></div>
+        </div>
+
+        <div class="step" data-step="4" hidden>
+          <h3>Anything else we should know?</h3>
+          <textarea id="free-text" maxlength="500" rows="4" placeholder="e.g. I want one beach day, but please no crowded tourist traps."></textarea>
+          <p class="hint">Our AI turns this into must-dos and things to avoid.</p>
+          <div class="nav"><button class="btn back" type="button">Back</button><button id="btn-submit-prefs" class="btn primary" type="button">Save my preferences</button></div>
+        </div>
+      </div>
+
+      <!-- Waiting / generate -->
+      <div id="waiting" class="card" hidden>
+        <p id="waiting-text"></p>
+        <button id="btn-generate" class="btn primary" type="button" hidden>Generate itinerary</button>
+      </div>
+
+      <div id="generating" class="card center" hidden>
+        <div class="spinner"></div>
+        <p>Balancing everyone's wishes and writing your itinerary…</p>
+      </div>
+
+      <!-- Itinerary -->
+      <div id="itinerary" hidden>
+        <div class="card">
+          <p id="it-summary" class="summary"></p>
+          <div class="scores">
+            <div class="score-main">
+              <span class="label">Group score</span>
+              <span id="it-score" class="big"></span>
+            </div>
+            <div id="it-satisfaction" class="satisfaction"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Compromises we made</h3>
+          <ul id="it-tradeoffs" class="tradeoffs"></ul>
+        </div>
+        <div id="it-days"></div>
+        <p id="it-meta" class="muted small center"></p>
+        <div class="center"><button id="btn-regenerate" class="btn" type="button" hidden>Regenerate</button></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>

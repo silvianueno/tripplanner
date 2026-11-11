@@ -1,0 +1,5 @@
+# Copy to backend.conf (git-ignored) and put the bucket created by scripts/bootstrap_backend.sh
+bucket       = "tripplanner-tfstate-REPLACE_ME"
+key          = "tripplanner/terraform.tfstate"
+region       = "us-east-1"
+use_lockfile = true

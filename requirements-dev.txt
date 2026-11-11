@@ -1,0 +1,4 @@
+# Only needed for tests / local runs. The Lambda runtime already includes boto3.
+boto3>=1.35
+moto[dynamodb,s3,secretsmanager,lambda]>=5.0
+pytest>=8.0

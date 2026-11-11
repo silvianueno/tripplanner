@@ -1,0 +1,30 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+infra/.build/
+infra/backend.conf
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Credentials: NEVER commit them
+credentials
+*.pem
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

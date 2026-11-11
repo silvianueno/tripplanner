@@ -1,0 +1,282 @@
+{
+ "destination": "Barcelona",
+ "source": "seed",
+ "note": "Curated seed data maintained by the team. Coordinates are approximate; rating is an approximate editorial popularity score (0-5), not live review data; priceLevel is an estimate (1 cheap/free, 3 expensive). Used as fallback when the places API is unavailable.",
+ "places": [
+  {
+   "id": "bcn-sagrada-familia",
+   "name": "Sagrada Família",
+   "category": "history_landmarks",
+   "lat": 41.4036,
+   "lon": 2.1744,
+   "rating": 4.8,
+   "priceLevel": 3,
+   "durationMin": 90,
+   "description": "Gaudí's unfinished basilica, famous for its forest-like interior and colourful stained glass."
+  },
+  {
+   "id": "bcn-park-guell",
+   "name": "Park Güell",
+   "category": "history_landmarks",
+   "lat": 41.4145,
+   "lon": 2.1527,
+   "rating": 4.5,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "Hillside park by Gaudí with mosaic terraces and wide views over the city."
+  },
+  {
+   "id": "bcn-casa-batllo",
+   "name": "Casa Batlló",
+   "category": "history_landmarks",
+   "lat": 41.3916,
+   "lon": 2.1649,
+   "rating": 4.6,
+   "priceLevel": 3,
+   "durationMin": 75,
+   "description": "Modernist house on Passeig de Gràcia with a dragon-scale roof and a wave-shaped facade."
+  },
+  {
+   "id": "bcn-cathedral",
+   "name": "Barcelona Cathedral",
+   "category": "history_landmarks",
+   "lat": 41.384,
+   "lon": 2.1762,
+   "rating": 4.5,
+   "priceLevel": 1,
+   "durationMin": 45,
+   "description": "Gothic cathedral in the old town; the rooftop gives a close look at its spires."
+  },
+  {
+   "id": "bcn-picasso-museum",
+   "name": "Museu Picasso",
+   "category": "culture_museums",
+   "lat": 41.3852,
+   "lon": 2.181,
+   "rating": 4.4,
+   "priceLevel": 2,
+   "durationMin": 120,
+   "description": "Large collection of Picasso's early works housed in medieval palaces in El Born."
+  },
+  {
+   "id": "bcn-mnac",
+   "name": "MNAC - National Art Museum of Catalonia",
+   "category": "culture_museums",
+   "lat": 41.3685,
+   "lon": 2.1534,
+   "rating": 4.6,
+   "priceLevel": 2,
+   "durationMin": 120,
+   "description": "Romanesque murals and Catalan art inside the Palau Nacional on Montjuïc."
+  },
+  {
+   "id": "bcn-fundacio-miro",
+   "name": "Fundació Joan Miró",
+   "category": "culture_museums",
+   "lat": 41.3685,
+   "lon": 2.1599,
+   "rating": 4.4,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "Bright, airy museum dedicated to Miró's paintings and sculptures."
+  },
+  {
+   "id": "bcn-boqueria",
+   "name": "La Boqueria Market",
+   "category": "food",
+   "lat": 41.3817,
+   "lon": 2.1717,
+   "rating": 4.4,
+   "priceLevel": 2,
+   "durationMin": 60,
+   "description": "Busy food market off La Rambla with fruit stalls, seafood counters and tapas bars."
+  },
+  {
+   "id": "bcn-santa-caterina",
+   "name": "Mercat de Santa Caterina",
+   "category": "food",
+   "lat": 41.3862,
+   "lon": 2.1785,
+   "rating": 4.4,
+   "priceLevel": 1,
+   "durationMin": 45,
+   "description": "Local market under a wavy, colourful roof; quieter than La Boqueria."
+  },
+  {
+   "id": "bcn-carrer-blai",
+   "name": "Carrer de Blai pintxos street",
+   "category": "food",
+   "lat": 41.3735,
+   "lon": 2.1625,
+   "rating": 4.3,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "Pedestrian street in Poble-sec lined with cheap pintxos bars."
+  },
+  {
+   "id": "bcn-barceloneta",
+   "name": "Barceloneta Beach",
+   "category": "beaches",
+   "lat": 41.3784,
+   "lon": 2.1925,
+   "rating": 4.3,
+   "priceLevel": 1,
+   "durationMin": 150,
+   "description": "The city's best-known beach, a short walk from the old town."
+  },
+  {
+   "id": "bcn-bogatell",
+   "name": "Bogatell Beach",
+   "category": "beaches",
+   "lat": 41.3947,
+   "lon": 2.2068,
+   "rating": 4.4,
+   "priceLevel": 1,
+   "durationMin": 150,
+   "description": "Wide, calmer beach popular with locals, with beach bars nearby."
+  },
+  {
+   "id": "bcn-nova-icaria",
+   "name": "Nova Icària Beach",
+   "category": "beaches",
+   "lat": 41.3911,
+   "lon": 2.202,
+   "rating": 4.3,
+   "priceLevel": 1,
+   "durationMin": 120,
+   "description": "Sheltered beach near the Olympic Port, good for families."
+  },
+  {
+   "id": "bcn-bunkers",
+   "name": "Bunkers del Carmel",
+   "category": "nature_outdoors",
+   "lat": 41.4192,
+   "lon": 2.1617,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "Hilltop former anti-aircraft battery with a 360-degree view, best at sunset."
+  },
+  {
+   "id": "bcn-ciutadella",
+   "name": "Parc de la Ciutadella",
+   "category": "nature_outdoors",
+   "lat": 41.3881,
+   "lon": 2.1873,
+   "rating": 4.6,
+   "priceLevel": 1,
+   "durationMin": 75,
+   "description": "Central park with a monumental fountain, a boating lake and shady paths."
+  },
+  {
+   "id": "bcn-montjuic-castle",
+   "name": "Montjuïc Castle and gardens",
+   "category": "nature_outdoors",
+   "lat": 41.3634,
+   "lon": 2.1658,
+   "rating": 4.4,
+   "priceLevel": 1,
+   "durationMin": 120,
+   "description": "Fortress on Montjuïc hill surrounded by gardens and harbour views."
+  },
+  {
+   "id": "bcn-passeig-gracia",
+   "name": "Passeig de Gràcia",
+   "category": "shopping",
+   "lat": 41.3917,
+   "lon": 2.165,
+   "rating": 4.6,
+   "priceLevel": 3,
+   "durationMin": 90,
+   "description": "Elegant avenue with flagship stores and modernist buildings."
+  },
+  {
+   "id": "bcn-portal-angel",
+   "name": "Portal de l'Àngel",
+   "category": "shopping",
+   "lat": 41.3858,
+   "lon": 2.173,
+   "rating": 4.3,
+   "priceLevel": 2,
+   "durationMin": 60,
+   "description": "Pedestrian shopping street with high-street brands near Plaça de Catalunya."
+  },
+  {
+   "id": "bcn-el-born",
+   "name": "El Born boutiques",
+   "category": "shopping",
+   "lat": 41.385,
+   "lon": 2.183,
+   "rating": 4.5,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "Narrow streets full of independent designers, concept stores and cafés."
+  },
+  {
+   "id": "bcn-placa-sol",
+   "name": "Plaça del Sol (Gràcia)",
+   "category": "nightlife",
+   "lat": 41.4011,
+   "lon": 2.1574,
+   "rating": 4.3,
+   "priceLevel": 1,
+   "durationMin": 120,
+   "description": "Lively square in Gràcia where locals gather for drinks at night."
+  },
+  {
+   "id": "bcn-sala-apolo",
+   "name": "Sala Apolo",
+   "category": "nightlife",
+   "lat": 41.3744,
+   "lon": 2.1695,
+   "rating": 4.3,
+   "priceLevel": 2,
+   "durationMin": 180,
+   "description": "Historic concert hall and club in Poble-sec."
+  },
+  {
+   "id": "bcn-port-olimpic",
+   "name": "Port Olímpic",
+   "category": "nightlife",
+   "lat": 41.388,
+   "lon": 2.1985,
+   "rating": 4.0,
+   "priceLevel": 3,
+   "durationMin": 150,
+   "description": "Seafront marina packed with clubs and late-night bars."
+  },
+  {
+   "id": "bcn-magic-fountain",
+   "name": "Magic Fountain of Montjuïc",
+   "category": "local_experience",
+   "lat": 41.3712,
+   "lon": 2.1517,
+   "rating": 4.6,
+   "priceLevel": 1,
+   "durationMin": 45,
+   "description": "Free evening light-and-music show at the foot of Montjuïc (check show days)."
+  },
+  {
+   "id": "bcn-camp-nou",
+   "name": "Spotify Camp Nou stadium and museum",
+   "category": "local_experience",
+   "lat": 41.3809,
+   "lon": 2.1228,
+   "rating": 4.5,
+   "priceLevel": 3,
+   "durationMin": 120,
+   "description": "Home of FC Barcelona; the visit covers the club museum and the stadium."
+  },
+  {
+   "id": "bcn-sant-antoni",
+   "name": "Vermouth at Mercat de Sant Antoni",
+   "category": "local_experience",
+   "lat": 41.3786,
+   "lon": 2.162,
+   "rating": 4.4,
+   "priceLevel": 1,
+   "durationMin": 60,
+   "description": "Neighbourhood market area where locals meet for a Sunday vermouth."
+  }
+ ]
+}

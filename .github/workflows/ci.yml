@@ -1,0 +1,140 @@
+# Continuous Integration (Lab 5.3 pattern, extended):
+#   every push      -> Python tests + terraform fmt/validate + Trivy IaC scan
+#   PR / main       -> terraform plan, and on PRs the plan is posted as a comment
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  tests:
+    name: Python unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+
+  terraform_check:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    outputs:
+      fmt_outcome: ${{ steps.fmt.outcome }}
+      validate_outcome: ${{ steps.validate.outcome }}
+      validate_stdout: ${{ steps.validate.outputs.stdout }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
+      - name: Terraform fmt
+        id: fmt
+        run: terraform fmt -check -diff -recursive -no-color
+      - name: Terraform init (without backend, no AWS credentials needed)
+        run: terraform init -backend=false -no-color
+      - name: Terraform validate
+        id: validate
+        run: terraform validate -no-color
+
+  security_scan:
+    name: Trivy IaC scan (SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      # Report-only (exit-code 0): findings are shown in the log but do not block.
+      - name: Trivy config scan
+        run: >
+          docker run --rm -v "$PWD/infra:/infra" aquasec/trivy:latest
+          config --severity HIGH,CRITICAL --exit-code 0 /infra
+
+  plan:
+    name: Terraform plan
+    needs: [tests, terraform_check]
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      TF_VAR_opentripmap_api_key: ${{ secrets.OPENTRIPMAP_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Extract backend config
+        run: |
+          cat << EOF > backend.conf
+          bucket       = "${S3_BUCKET}"
+          key          = "tripplanner/terraform.tfstate"
+          region       = "${AWS_REGION}"
+          use_lockfile = true
+          EOF
+        env:
+          S3_BUCKET: ${{ vars.s3_bucket }}
+
+      - uses: hashicorp/setup-terraform@v4
+
+      - name: Terraform init
+        id: init
+        run: terraform init -backend-config=backend.conf -input=false -no-color
+
+      - name: Terraform plan
+        id: plan
+        run: terraform plan -input=false -no-color
+        continue-on-error: true
+
+      - name: Comment the plan on the pull request
+        uses: actions/github-script@v6
+        if: github.event_name == 'pull_request'
+        env:
+          PLAN: "terraform\n${{ steps.plan.outputs.stdout }}"
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number,
+            });
+            const botComment = comments.find(c => c.user.type === 'Bot' && c.body.includes('Terraform Format and Style'));
+            const plan = process.env.PLAN.length > 60000 ? process.env.PLAN.slice(0, 60000) + '\n... (truncated)' : process.env.PLAN;
+            const output = `#### Terraform Format and Style 🖌\`${{ needs.terraform_check.outputs.fmt_outcome }}\`
+            #### Terraform Initialization ⚙️\`${{ steps.init.outcome }}\`
+            #### Terraform Validation 🤖\`${{ needs.terraform_check.outputs.validate_outcome }}\`
+            #### Terraform Plan 📖\`${{ steps.plan.outcome }}\`
+
+            <details><summary>Show Plan</summary>
+
+            \`\`\`\n${plan}\n\`\`\`
+
+            </details>
+
+            *Pusher: @${{ github.actor }}, Action: \`${{ github.event_name }}\`, Workflow: \`${{ github.workflow }}\`*`;
+            if (botComment) {
+              await github.rest.issues.updateComment({ owner: context.repo.owner, repo: context.repo.repo, comment_id: botComment.id, body: output });
+            } else {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body: output });
+            }
+
+      - name: Fail if the plan failed
+        if: steps.plan.outcome == 'failure'
+        run: |
+          echo "terraform plan failed. If the error mentions expired credentials, refresh the AWS Academy secrets (scripts/set_github_secrets.sh)."
+          exit 1

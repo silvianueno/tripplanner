@@ -1,0 +1,282 @@
+{
+ "destination": "Rome",
+ "source": "seed",
+ "note": "Curated seed data maintained by the team. Coordinates are approximate; rating is an approximate editorial popularity score (0-5), not live review data; priceLevel is an estimate (1 cheap/free, 3 expensive). Used as fallback when the places API is unavailable.",
+ "places": [
+  {
+   "id": "rom-colosseum",
+   "name": "Colosseum",
+   "category": "history_landmarks",
+   "lat": 41.8902,
+   "lon": 12.4922,
+   "rating": 4.8,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "The ancient amphitheatre of Rome; book a timed ticket in advance."
+  },
+  {
+   "id": "rom-forum",
+   "name": "Roman Forum and Palatine Hill",
+   "category": "history_landmarks",
+   "lat": 41.8925,
+   "lon": 12.4853,
+   "rating": 4.7,
+   "priceLevel": 2,
+   "durationMin": 120,
+   "description": "Ruins of temples and basilicas that were the heart of ancient Rome."
+  },
+  {
+   "id": "rom-pantheon",
+   "name": "Pantheon",
+   "category": "history_landmarks",
+   "lat": 41.8986,
+   "lon": 12.4769,
+   "rating": 4.8,
+   "priceLevel": 1,
+   "durationMin": 45,
+   "description": "Remarkably preserved Roman temple with the famous open dome."
+  },
+  {
+   "id": "rom-trevi",
+   "name": "Trevi Fountain",
+   "category": "history_landmarks",
+   "lat": 41.9009,
+   "lon": 12.4833,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 30,
+   "description": "Baroque fountain where visitors throw a coin to make sure they return to Rome."
+  },
+  {
+   "id": "rom-piazza-navona",
+   "name": "Piazza Navona",
+   "category": "history_landmarks",
+   "lat": 41.8992,
+   "lon": 12.4731,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 45,
+   "description": "Oval square built on an ancient stadium, with Bernini's Four Rivers fountain."
+  },
+  {
+   "id": "rom-st-peters",
+   "name": "St Peter's Basilica",
+   "category": "history_landmarks",
+   "lat": 41.9022,
+   "lon": 12.4539,
+   "rating": 4.8,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "The vast Renaissance basilica of the Vatican; climb the dome for the view."
+  },
+  {
+   "id": "rom-vatican-museums",
+   "name": "Vatican Museums and Sistine Chapel",
+   "category": "culture_museums",
+   "lat": 41.9065,
+   "lon": 12.4536,
+   "rating": 4.7,
+   "priceLevel": 3,
+   "durationMin": 180,
+   "description": "Huge papal art collections that end at Michelangelo's Sistine Chapel."
+  },
+  {
+   "id": "rom-borghese-gallery",
+   "name": "Galleria Borghese",
+   "category": "culture_museums",
+   "lat": 41.9142,
+   "lon": 12.4922,
+   "rating": 4.7,
+   "priceLevel": 2,
+   "durationMin": 120,
+   "description": "Bernini sculptures and Caravaggio paintings in a villa; reservation required."
+  },
+  {
+   "id": "rom-capitoline",
+   "name": "Capitoline Museums",
+   "category": "culture_museums",
+   "lat": 41.893,
+   "lon": 12.4823,
+   "rating": 4.6,
+   "priceLevel": 2,
+   "durationMin": 120,
+   "description": "One of the oldest public museums in the world, overlooking the Forum."
+  },
+  {
+   "id": "rom-campo-fiori",
+   "name": "Campo de' Fiori market",
+   "category": "food",
+   "lat": 41.8957,
+   "lon": 12.4722,
+   "rating": 4.3,
+   "priceLevel": 1,
+   "durationMin": 45,
+   "description": "Morning market square with produce and food stalls."
+  },
+  {
+   "id": "rom-trastevere-food",
+   "name": "Trastevere trattorias",
+   "category": "food",
+   "lat": 41.8897,
+   "lon": 12.4697,
+   "rating": 4.6,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "Cobbled neighbourhood known for classic Roman dishes like cacio e pepe."
+  },
+  {
+   "id": "rom-testaccio-market",
+   "name": "Mercato di Testaccio",
+   "category": "food",
+   "lat": 41.8763,
+   "lon": 12.4757,
+   "rating": 4.6,
+   "priceLevel": 1,
+   "durationMin": 60,
+   "description": "Covered local market with street-food stalls loved by Romans."
+  },
+  {
+   "id": "rom-villa-borghese",
+   "name": "Villa Borghese gardens",
+   "category": "nature_outdoors",
+   "lat": 41.9128,
+   "lon": 12.4852,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "Large landscaped park with a lake, bike rental and the Pincio viewpoint."
+  },
+  {
+   "id": "rom-gianicolo",
+   "name": "Janiculum Hill (Gianicolo)",
+   "category": "nature_outdoors",
+   "lat": 41.8913,
+   "lon": 12.4612,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 60,
+   "description": "Hill above Trastevere with one of the best free views of Rome."
+  },
+  {
+   "id": "rom-appian-way",
+   "name": "Appian Way regional park",
+   "category": "nature_outdoors",
+   "lat": 41.8586,
+   "lon": 12.515,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 150,
+   "description": "Ancient Roman road through countryside, catacombs and aqueduct ruins; nice by bike."
+  },
+  {
+   "id": "rom-ostia",
+   "name": "Ostia Lido beach",
+   "category": "beaches",
+   "lat": 41.7317,
+   "lon": 12.278,
+   "rating": 4.0,
+   "priceLevel": 1,
+   "durationMin": 180,
+   "description": "Rome's nearest beach, roughly 40 minutes by train from the centre."
+  },
+  {
+   "id": "rom-fregene",
+   "name": "Fregene beach",
+   "category": "beaches",
+   "lat": 41.853,
+   "lon": 12.199,
+   "rating": 4.1,
+   "priceLevel": 2,
+   "durationMin": 180,
+   "description": "Beach town with relaxed beach clubs north of the airport."
+  },
+  {
+   "id": "rom-via-corso",
+   "name": "Via del Corso",
+   "category": "shopping",
+   "lat": 41.902,
+   "lon": 12.481,
+   "rating": 4.4,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "Long main shopping street between Piazza del Popolo and Piazza Venezia."
+  },
+  {
+   "id": "rom-via-condotti",
+   "name": "Via Condotti",
+   "category": "shopping",
+   "lat": 41.9054,
+   "lon": 12.4804,
+   "rating": 4.5,
+   "priceLevel": 3,
+   "durationMin": 60,
+   "description": "Luxury fashion street leading to the Spanish Steps."
+  },
+  {
+   "id": "rom-porta-portese",
+   "name": "Porta Portese flea market",
+   "category": "shopping",
+   "lat": 41.8806,
+   "lon": 12.4713,
+   "rating": 4.1,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "Huge Sunday-morning flea market in Trastevere."
+  },
+  {
+   "id": "rom-trastevere-night",
+   "name": "Piazza di Santa Maria in Trastevere",
+   "category": "nightlife",
+   "lat": 41.8894,
+   "lon": 12.4703,
+   "rating": 4.6,
+   "priceLevel": 1,
+   "durationMin": 120,
+   "description": "Evening meeting point surrounded by bars and street musicians."
+  },
+  {
+   "id": "rom-monti",
+   "name": "Monti neighbourhood bars",
+   "category": "nightlife",
+   "lat": 41.8952,
+   "lon": 12.492,
+   "rating": 4.5,
+   "priceLevel": 2,
+   "durationMin": 120,
+   "description": "Bohemian area near the Colosseum with wine bars and aperitivo spots."
+  },
+  {
+   "id": "rom-testaccio-night",
+   "name": "Testaccio clubs",
+   "category": "nightlife",
+   "lat": 41.8752,
+   "lon": 12.4772,
+   "rating": 4.1,
+   "priceLevel": 2,
+   "durationMin": 150,
+   "description": "Former slaughterhouse district that is now Rome's clubbing hub."
+  },
+  {
+   "id": "rom-aventine-keyhole",
+   "name": "Aventine Keyhole",
+   "category": "local_experience",
+   "lat": 41.8833,
+   "lon": 12.479,
+   "rating": 4.5,
+   "priceLevel": 1,
+   "durationMin": 30,
+   "description": "A keyhole in a garden gate that perfectly frames St Peter's dome."
+  },
+  {
+   "id": "rom-giolitti",
+   "name": "Gelato at Giolitti",
+   "category": "local_experience",
+   "lat": 41.901,
+   "lon": 12.4774,
+   "rating": 4.4,
+   "priceLevel": 1,
+   "durationMin": 30,
+   "description": "Historic gelato parlour near the Pantheon, a Roman ritual."
+  }
+ ]
+}

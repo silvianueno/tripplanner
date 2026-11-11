@@ -1,0 +1,282 @@
+{
+ "destination": "London",
+ "source": "seed",
+ "note": "Curated seed data maintained by the team. Coordinates are approximate; rating is an approximate editorial popularity score (0-5), not live review data; priceLevel is an estimate (1 cheap/free, 3 expensive). Used as fallback when the places API is unavailable.",
+ "places": [
+  {
+   "id": "lon-tower",
+   "name": "Tower of London",
+   "category": "history_landmarks",
+   "lat": 51.5081,
+   "lon": -0.0759,
+   "rating": 4.7,
+   "priceLevel": 3,
+   "durationMin": 150,
+   "description": "Medieval fortress by the Thames, home of the Crown Jewels."
+  },
+  {
+   "id": "lon-westminster-abbey",
+   "name": "Westminster Abbey",
+   "category": "history_landmarks",
+   "lat": 51.4993,
+   "lon": -0.1273,
+   "rating": 4.7,
+   "priceLevel": 3,
+   "durationMin": 90,
+   "description": "Gothic church where English and British monarchs are crowned."
+  },
+  {
+   "id": "lon-big-ben",
+   "name": "Big Ben and the Houses of Parliament",
+   "category": "history_landmarks",
+   "lat": 51.5007,
+   "lon": -0.1246,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 30,
+   "description": "The famous clock tower and the riverside Palace of Westminster."
+  },
+  {
+   "id": "lon-st-pauls",
+   "name": "St Paul's Cathedral",
+   "category": "history_landmarks",
+   "lat": 51.5138,
+   "lon": -0.0984,
+   "rating": 4.7,
+   "priceLevel": 3,
+   "durationMin": 90,
+   "description": "Wren's domed cathedral; climb to the galleries for city views."
+  },
+  {
+   "id": "lon-british-museum",
+   "name": "British Museum",
+   "category": "culture_museums",
+   "lat": 51.5194,
+   "lon": -0.127,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 150,
+   "description": "Free museum of world history, including the Rosetta Stone."
+  },
+  {
+   "id": "lon-national-gallery",
+   "name": "National Gallery",
+   "category": "culture_museums",
+   "lat": 51.5089,
+   "lon": -0.1283,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 120,
+   "description": "Free collection of European paintings on Trafalgar Square."
+  },
+  {
+   "id": "lon-tate-modern",
+   "name": "Tate Modern",
+   "category": "culture_museums",
+   "lat": 51.5076,
+   "lon": -0.0994,
+   "rating": 4.6,
+   "priceLevel": 1,
+   "durationMin": 120,
+   "description": "Modern art in a former power station on the South Bank."
+  },
+  {
+   "id": "lon-natural-history",
+   "name": "Natural History Museum",
+   "category": "culture_museums",
+   "lat": 51.4967,
+   "lon": -0.1764,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 150,
+   "description": "Free museum with dinosaur skeletons in a cathedral-like building."
+  },
+  {
+   "id": "lon-borough-market",
+   "name": "Borough Market",
+   "category": "food",
+   "lat": 51.5055,
+   "lon": -0.091,
+   "rating": 4.6,
+   "priceLevel": 2,
+   "durationMin": 75,
+   "description": "Historic food market near London Bridge with street food and produce."
+  },
+  {
+   "id": "lon-brick-lane",
+   "name": "Brick Lane",
+   "category": "food",
+   "lat": 51.5215,
+   "lon": -0.0717,
+   "rating": 4.4,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "East London street famous for curry houses, bagels and weekend food stalls."
+  },
+  {
+   "id": "lon-chinatown",
+   "name": "Chinatown",
+   "category": "food",
+   "lat": 51.5113,
+   "lon": -0.131,
+   "rating": 4.4,
+   "priceLevel": 2,
+   "durationMin": 75,
+   "description": "Compact area of restaurants and bakeries between Soho and Leicester Square."
+  },
+  {
+   "id": "lon-hyde-park",
+   "name": "Hyde Park",
+   "category": "nature_outdoors",
+   "lat": 51.5073,
+   "lon": -0.1657,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "Huge royal park with the Serpentine lake and open lawns."
+  },
+  {
+   "id": "lon-primrose-hill",
+   "name": "Regent's Park and Primrose Hill",
+   "category": "nature_outdoors",
+   "lat": 51.5313,
+   "lon": -0.157,
+   "rating": 4.7,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "Formal gardens leading up to a hill with a classic skyline view."
+  },
+  {
+   "id": "lon-kew",
+   "name": "Kew Gardens",
+   "category": "nature_outdoors",
+   "lat": 51.4787,
+   "lon": -0.2956,
+   "rating": 4.7,
+   "priceLevel": 3,
+   "durationMin": 180,
+   "description": "Botanical gardens with Victorian glasshouses, in west London."
+  },
+  {
+   "id": "lon-oxford-street",
+   "name": "Oxford Street",
+   "category": "shopping",
+   "lat": 51.5152,
+   "lon": -0.1418,
+   "rating": 4.3,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "One of Europe's busiest shopping streets, lined with department stores."
+  },
+  {
+   "id": "lon-covent-garden",
+   "name": "Covent Garden",
+   "category": "shopping",
+   "lat": 51.5117,
+   "lon": -0.124,
+   "rating": 4.6,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "Market hall and piazza with shops and street performers."
+  },
+  {
+   "id": "lon-carnaby",
+   "name": "Carnaby Street",
+   "category": "shopping",
+   "lat": 51.5133,
+   "lon": -0.1389,
+   "rating": 4.4,
+   "priceLevel": 2,
+   "durationMin": 60,
+   "description": "Pedestrian street of fashion boutiques in Soho."
+  },
+  {
+   "id": "lon-portobello",
+   "name": "Portobello Road Market",
+   "category": "shopping",
+   "lat": 51.5154,
+   "lon": -0.205,
+   "rating": 4.5,
+   "priceLevel": 1,
+   "durationMin": 90,
+   "description": "Notting Hill antiques and vintage market, busiest on Saturdays."
+  },
+  {
+   "id": "lon-soho",
+   "name": "Soho bars",
+   "category": "nightlife",
+   "lat": 51.5136,
+   "lon": -0.1365,
+   "rating": 4.4,
+   "priceLevel": 2,
+   "durationMin": 150,
+   "description": "Dense grid of pubs, cocktail bars and late venues in the West End."
+  },
+  {
+   "id": "lon-shoreditch",
+   "name": "Shoreditch nightlife",
+   "category": "nightlife",
+   "lat": 51.5265,
+   "lon": -0.0798,
+   "rating": 4.4,
+   "priceLevel": 2,
+   "durationMin": 150,
+   "description": "East London area known for street art, rooftop bars and clubs."
+  },
+  {
+   "id": "lon-churchill-arms",
+   "name": "The Churchill Arms pub",
+   "category": "nightlife",
+   "lat": 51.5069,
+   "lon": -0.1947,
+   "rating": 4.5,
+   "priceLevel": 2,
+   "durationMin": 90,
+   "description": "Flower-covered Victorian pub in Kensington."
+  },
+  {
+   "id": "lon-west-end-show",
+   "name": "West End theatre show",
+   "category": "local_experience",
+   "lat": 51.5115,
+   "lon": -0.1281,
+   "rating": 4.7,
+   "priceLevel": 3,
+   "durationMin": 180,
+   "description": "See a musical in London's theatre district; book ahead for popular shows."
+  },
+  {
+   "id": "lon-camden",
+   "name": "Camden Market",
+   "category": "local_experience",
+   "lat": 51.5413,
+   "lon": -0.146,
+   "rating": 4.5,
+   "priceLevel": 2,
+   "durationMin": 120,
+   "description": "Alternative market by the canal with street food and vintage stalls."
+  },
+  {
+   "id": "lon-thames-cruise",
+   "name": "Thames river cruise from Westminster Pier",
+   "category": "local_experience",
+   "lat": 51.5017,
+   "lon": -0.1233,
+   "rating": 4.5,
+   "priceLevel": 2,
+   "durationMin": 60,
+   "description": "Boat trip past the main riverside landmarks."
+  },
+  {
+   "id": "lon-london-eye",
+   "name": "London Eye",
+   "category": "local_experience",
+   "lat": 51.5033,
+   "lon": -0.1196,
+   "rating": 4.5,
+   "priceLevel": 3,
+   "durationMin": 45,
+   "description": "Giant observation wheel on the South Bank."
+  }
+ ]
+}
