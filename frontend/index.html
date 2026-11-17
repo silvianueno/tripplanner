@@ -13,9 +13,47 @@
   <header class="topbar">
     <a href="./" class="brand"><span class="brand-mark">✈</span> Group Trip Planner</a>
     <span class="tagline">One itinerary the whole group enjoys</span>
+    <span id="user-box" class="user-box" hidden>
+      <span id="user-email" class="muted small"></span>
+      <button id="btn-signout" class="btn ghost small" type="button">Sign out</button>
+    </span>
   </header>
 
   <main id="app">
+    <!-- AUTH: Amazon Cognito sign in / sign up / email verification -->
+    <section id="view-auth" class="view" hidden>
+      <div class="card narrow">
+        <p id="auth-invite-hint" class="hint" hidden>You've been invited to plan a trip 🎒 Sign in or create an account to join.</p>
+
+        <form id="form-signin" class="auth-panel">
+          <h2>Sign in</h2>
+          <label>Email <input name="email" type="email" required autocomplete="email"></label>
+          <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="btn primary" type="submit">Sign in</button>
+          <p class="hint">New here? <button class="link" type="button" data-auth="signup">Create an account</button></p>
+        </form>
+
+        <form id="form-signup" class="auth-panel" hidden>
+          <h2>Create an account</h2>
+          <label>Email <input name="email" type="email" required autocomplete="email"></label>
+          <label>Password <input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <p class="hint">At least 8 characters, with a lowercase letter and a number.</p>
+          <button class="btn primary" type="submit">Create account</button>
+          <p class="hint">Already have one? <button class="link" type="button" data-auth="signin">Sign in</button></p>
+        </form>
+
+        <form id="form-confirm" class="auth-panel" hidden>
+          <h2>Check your email</h2>
+          <p>We sent a 6-digit code to <strong id="confirm-email"></strong>.</p>
+          <p id="confirm-local-hint" class="hint" hidden>Local mode: the code is printed in the terminal running <code>local_server.py</code>.</p>
+          <label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6"></label>
+          <button class="btn primary" type="submit">Verify and sign in</button>
+          <p class="hint"><button id="btn-resend" class="link" type="button">Send a new code</button> ·
+            <button class="link" type="button" data-auth="signin">Back to sign in</button></p>
+        </form>
+      </div>
+    </section>
+
     <!-- HOME: create a trip -->
     <section id="view-home" class="view" hidden>
       <div class="hero">
@@ -37,7 +75,7 @@
         <button class="btn primary" type="submit">Create trip</button>
       </form>
       <div id="my-trips" class="card" hidden>
-        <h2>Your trips on this device</h2>
+        <h2>Your recent trips</h2>
         <ul id="my-trips-list" class="plain-list"></ul>
       </div>
     </section>

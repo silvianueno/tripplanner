@@ -2,16 +2,20 @@
 
 Routes (contract section 4):
   POST /trips                    create trip (+ creator as first member), triggers place ETL
-  POST /trips/{id}/join          join with name + invite token -> memberId
+  POST /trips/{id}/join          join with name + invite token
   POST /trips/{id}/preferences   save one member's preferences (free text -> LLM)
   GET  /places?tripId=           candidate places for the swipe cards
   POST /trips/{id}/generate      creator only, >= 2 members submitted; async, returns 202
   GET  /trips/{id}               trip, members, status, latest itinerary (frontend polls)
 
-Authentication / authorisation (no Cognito in the MVP, see contract section 6):
-  * Joining requires the random invite token -> proves you received the link.
-  * Every other trip call needs the X-Member-Id header of a member of THAT trip
-    (otherwise 403). memberIds are random UUIDs, not guessable.
+Authentication (who you are) = Amazon Cognito:
+  * Every route has a JWT authorizer in API Gateway: requests without a valid Cognito
+    ID token are rejected (401) before reaching this Lambda.
+  * API Gateway passes the verified token claims in requestContext.authorizer.jwt.claims.
+    The user's Cognito id (`sub`) is used as the memberId in every trip.
+Authorisation (what you can do) = this code:
+  * Joining a trip requires its random invite token -> proves you received the link.
+  * Every other trip call requires the caller to be a member of THAT trip (otherwise 403).
   * Only the creator can generate.
 """
 
@@ -66,8 +70,18 @@ def _body(event):
     return data
 
 
-def _caller(event):
-    return (event.get("headers") or {}).get("x-member-id")
+def _user(event):
+    """Identity verified by API Gateway's Cognito JWT authorizer -> {"sub", "email"}.
+
+    The Lambda never reads identity from headers the browser could fake: only from the
+    claims that API Gateway adds after checking the token signature, issuer, audience and expiry.
+    """
+    claims = (((event.get("requestContext") or {}).get("authorizer") or {}).get("jwt") or {}).get("claims") or {}
+    sub = claims.get("sub")
+    if not sub:
+        # Only possible if the route has no authorizer (misconfiguration): fail closed.
+        raise HttpError(401, "Sign in required")
+    return {"sub": sub, "email": claims.get("email", "")}
 
 
 def _trip_or_404(trip_id):
@@ -78,9 +92,9 @@ def _trip_or_404(trip_id):
 
 
 def _member_or_403(trip_id, event):
-    member = db.get_member(trip_id, _caller(event))
+    member = db.get_member(trip_id, _user(event)["sub"])
     if not member:
-        raise HttpError(403, "Send a valid X-Member-Id header of a member of this trip")
+        raise HttpError(403, "You are not a member of this trip")
     return member
 
 
@@ -92,10 +106,11 @@ def _invite_link(trip_id, token):
 # ------------------------------------------------------------------ handlers
 
 def create_trip(event, params):
+    user = _user(event)
     destination, creator_name, start, end = validation.validate_new_trip(_body(event))
     destination = normalize_destination(destination)
     trip_id = uuid.uuid4().hex[:12]
-    member_id = f"m-{uuid.uuid4().hex[:12]}"
+    member_id = user["sub"]
     token = secrets.token_urlsafe(16)
     db.put_trip({"tripId": trip_id, "destination": destination, "startDate": start, "endDate": end,
                  "creatorMemberId": member_id, "inviteToken": token, "status": "collecting",
@@ -109,13 +124,19 @@ def create_trip(event, params):
 
 
 def join_trip(event, params):
+    user = _user(event)
     trip = _trip_or_404(params["id"])
     name, token = validation.validate_join(_body(event))
     if not secrets.compare_digest(token, trip["inviteToken"]):
         raise HttpError(403, "Invalid invite link")
+    existing = db.get_member(trip["tripId"], user["sub"])
+    if existing:
+        # Same Cognito user opening the link again (or from another device): not a new member.
+        return response(200, {"tripId": trip["tripId"], "memberId": existing["memberId"],
+                              "destination": trip["destination"]})
     if trip["status"] == "generating":
         raise HttpError(409, "The itinerary is being generated, try again in a minute")
-    member_id = f"m-{uuid.uuid4().hex[:12]}"
+    member_id = user["sub"]
     db.put_member({"tripId": trip["tripId"], "memberId": member_id, "name": name,
                    "isCreator": False, "submitted": False, "joinedAt": db.now()})
     return response(201, {"tripId": trip["tripId"], "memberId": member_id, "destination": trip["destination"]})
@@ -180,7 +201,7 @@ def get_trip(event, params):
         "isCreator": caller["memberId"] == trip["creatorMemberId"],
         "me": {"memberId": caller["memberId"], "name": caller["name"], "submitted": bool(caller.get("submitted"))},
         "members": [{"memberId": m["memberId"], "name": m["name"], "submitted": bool(m.get("submitted")),
-                     "isCreator": bool(m.get("isCreator"))} for m in sorted(members, key=lambda m: m["joinedAt"])],
+                     "isCreator": bool(m.get("isCreator"))} for m in sorted(members, key=lambda m: (not m.get("isCreator"), m["joinedAt"]))],
         "submittedCount": len(submitted),
         "canGenerate": len(submitted) >= MIN_MEMBERS_TO_GENERATE and trip["status"] != "generating",
         "itinerary": None,

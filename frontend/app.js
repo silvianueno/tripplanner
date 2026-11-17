@@ -1,13 +1,17 @@
 /* Group Trip Planner frontend (owner: Adriana). Plain JS, no build step.
  *
- * Session model (contract section 6): no login. Joining returns a memberId that
- * we keep in localStorage and send as the X-Member-Id header on every call.
+ * Session model: every traveller has an Amazon Cognito account (email + password).
+ * We talk to Cognito directly (SignUp / ConfirmSignUp / InitiateAuth), keep the tokens
+ * in localStorage and send the ID token as "Authorization: Bearer ..." on every API call.
+ * API Gateway verifies it before our Lambda runs; the Lambda only decides which trips you can use.
  * All user-provided text is inserted with textContent (never innerHTML) to avoid XSS.
  */
 (() => {
   "use strict";
 
-  const API = ((window.TRIPPLANNER_CONFIG || {}).apiBaseUrl || "/api").replace(/\/$/, "");
+  const CONFIG = window.TRIPPLANNER_CONFIG || {};
+  const API = (CONFIG.apiBaseUrl || "/api").replace(/\/$/, "");
+  const COGNITO = CONFIG.cognito || {};
   const POLL_MS = 3000;
 
   const CATEGORIES = [
@@ -37,16 +41,93 @@
     return node;
   };
 
-  // ------------------------------------------------------------ sessions (localStorage)
+  // ------------------------------------------------------------ Amazon Cognito (no SDK, plain fetch)
+  const auth = {
+    KEY: "tp.auth",
+    session() {
+      try { return JSON.parse(localStorage.getItem(this.KEY) || "null"); } catch { return null; }
+    },
+    save(result, email) {
+      const old = this.session() || {};
+      const s = {
+        email: email || old.email,
+        idToken: result.IdToken,
+        refreshToken: result.RefreshToken || old.refreshToken,   // refresh calls do not return a new one
+        expiresAt: Date.now() + (result.ExpiresIn || 3600) * 1000,
+      };
+      try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch { /* private mode */ }
+      return s;
+    },
+    signOut() {
+      try { localStorage.removeItem(this.KEY); } catch { /* ignore */ }
+    },
+    claims() {
+      const s = this.session();
+      if (!s) return {};
+      try {
+        const part = s.idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        return JSON.parse(decodeURIComponent(escape(atob(part))));
+      } catch { return {}; }
+    },
+    async call(action, body) {
+      const endpoint = COGNITO.endpoint || `https://cognito-idp.${COGNITO.region}.amazonaws.com/`;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/x-amz-json-1.1",
+                   "x-amz-target": `AWSCognitoIdentityProviderService.${action}` },
+        body: JSON.stringify({ ClientId: COGNITO.clientId, ...body }),
+      });
+      let data = {};
+      try { data = await resp.json(); } catch { /* empty body */ }
+      if (!resp.ok) {
+        const err = new Error(data.message || data.Message || `Sign-in service error (${resp.status})`);
+        err.code = (data.__type || "").split("#").pop();
+        throw err;
+      }
+      return data;
+    },
+    signUp(email, password) {
+      return this.call("SignUp", { Username: email, Password: password,
+                                   UserAttributes: [{ Name: "email", Value: email }] });
+    },
+    confirm(email, code) {
+      return this.call("ConfirmSignUp", { Username: email, ConfirmationCode: code });
+    },
+    resend(email) {
+      return this.call("ResendConfirmationCode", { Username: email });
+    },
+    async signIn(email, password) {
+      const res = await this.call("InitiateAuth", { AuthFlow: "USER_PASSWORD_AUTH",
+                                                    AuthParameters: { USERNAME: email, PASSWORD: password } });
+      return this.save(res.AuthenticationResult, email);
+    },
+    // Valid ID token (refreshed if it expires within a minute) or null if the user must sign in again.
+    async token() {
+      const s = this.session();
+      if (!s) return null;
+      if (s.expiresAt - 60000 > Date.now()) return s.idToken;
+      try {
+        const res = await this.call("InitiateAuth", { AuthFlow: "REFRESH_TOKEN_AUTH",
+                                                      AuthParameters: { REFRESH_TOKEN: s.refreshToken } });
+        return this.save(res.AuthenticationResult).idToken;
+      } catch {
+        this.signOut();
+        return null;
+      }
+    },
+  };
+
+  // ------------------------------------------------------------ recent trips (localStorage, per user)
   const store = {
+    key() { return `tp.trips.${auth.claims().sub || "anon"}`; },
     all() {
-      try { return JSON.parse(localStorage.getItem("tp.sessions") || "{}"); } catch { return {}; }
+      try { return JSON.parse(localStorage.getItem(this.key()) || "{}"); } catch { return {}; }
     },
     get(tripId) { return this.all()[tripId]; },
     set(tripId, data) {
       const all = this.all();
       all[tripId] = { ...(all[tripId] || {}), ...data };
-      try { localStorage.setItem("tp.sessions", JSON.stringify(all)); } catch { /* private mode */ }
+      try { localStorage.setItem(this.key(), JSON.stringify(all)); } catch { /* private mode */ }
     },
   };
 
@@ -54,13 +135,24 @@
   let currentTrip = null;
 
   async function api(method, path, body) {
-    const headers = { "content-type": "application/json" };
-    const session = currentTrip && store.get(currentTrip);
-    if (session) headers["x-member-id"] = session.memberId;
+    const token = await auth.token();
+    if (!token) {
+      showAuth();
+      throw new Error("Please sign in again");
+    }
+    const headers = { "content-type": "application/json", authorization: `Bearer ${token}` };
     const resp = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     let data = {};
     try { data = await resp.json(); } catch { /* empty body */ }
-    if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
+    if (resp.status === 401) {          // token rejected by API Gateway (expired, revoked, wrong pool)
+      auth.signOut();
+      showAuth();
+    }
+    if (!resp.ok) {
+      const err = new Error(data.error || data.message || `Request failed (${resp.status})`);
+      err.status = resp.status;
+      throw err;
+    }
     return data;
   }
 
@@ -75,12 +167,94 @@
 
   function show(viewId) {
     $$(".view").forEach((v) => { v.hidden = v.id !== viewId; });
+    const signedIn = !!auth.session();
+    $("#user-box").hidden = !signedIn;
+    if (signedIn) $("#user-email").textContent = auth.session().email || "";
   }
 
   async function busy(button, fn) {
     button.disabled = true;
     try { await fn(); } catch (e) { toast(e.message, true); } finally { button.disabled = false; }
   }
+
+  // ------------------------------------------------------------ AUTH views
+  let pendingEmail = "";
+
+  function authPanel(name) {
+    ["signin", "signup", "confirm"].forEach((p) => { $(`#form-${p}`).hidden = p !== name; });
+    if (name === "confirm") {
+      $("#confirm-email").textContent = pendingEmail;
+      $("#confirm-local-hint").hidden = !COGNITO.local;
+    }
+  }
+
+  function showAuth(panel = "signin") {
+    clearTimeout(pollTimer);
+    show("view-auth");
+    $("#auth-invite-hint").hidden = !new URLSearchParams(location.search).get("token");
+    authPanel(panel);
+  }
+
+  $$("[data-auth]").forEach((b) => b.addEventListener("click", () => authPanel(b.dataset.auth)));
+
+  $("#form-signin").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    busy(f.querySelector("button[type=submit]"), async () => {
+      try {
+        await auth.signIn(f.email.value.trim(), f.password.value);
+      } catch (e) {
+        if (e.code !== "UserNotConfirmedException") throw e;
+        pendingEmail = f.email.value.trim();
+        await auth.resend(pendingEmail);
+        authPanel("confirm");
+        return;
+      }
+      f.reset();
+      route();
+    });
+  });
+
+  $("#form-signup").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    busy(f.querySelector("button[type=submit]"), async () => {
+      pendingEmail = f.email.value.trim();
+      await auth.signUp(pendingEmail, f.password.value);
+      authPanel("confirm");
+    });
+  });
+
+  $("#form-confirm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    busy(f.querySelector("button[type=submit]"), async () => {
+      await auth.confirm(pendingEmail, f.code.value.trim());
+      const password = $("#form-signup").password.value;
+      if (password) {                       // just signed up: sign in straight away
+        await auth.signIn(pendingEmail, password);
+        $("#form-signup").reset();
+        f.reset();
+        return route();
+      }
+      f.reset();
+      toast("Email verified, now sign in");
+      $("#form-signin").email.value = pendingEmail;
+      authPanel("signin");
+    });
+  });
+
+  $("#btn-resend").addEventListener("click", (e) => busy(e.target, async () => {
+    await auth.resend(pendingEmail);
+    toast("New code sent");
+  }));
+
+  $("#btn-signout").addEventListener("click", () => {
+    auth.signOut();
+    clearTimeout(pollTimer);
+    history.replaceState(null, "", location.pathname);
+    showAuth();
+  });
 
   // ------------------------------------------------------------ HOME
   function renderHome() {
@@ -95,6 +269,7 @@
     }
     const trips = Object.entries(store.all());
     $("#my-trips").hidden = trips.length === 0;
+    if (!form.creatorName.value) form.creatorName.value = (auth.session()?.email || "").split("@")[0].slice(0, 40);
     const list = $("#my-trips-list");
     list.replaceChildren(...trips.map(([id, s]) =>
       el("li", {}, el("a", { href: `?trip=${encodeURIComponent(id)}`, text: `${s.destination || "Trip"} · as ${s.name}` }))));
@@ -107,7 +282,7 @@
       const body = { creatorName: f.creatorName.value, destination: f.destination.value,
                      startDate: f.startDate.value, endDate: f.endDate.value };
       const res = await api("POST", "/trips", body);
-      store.set(res.tripId, { memberId: res.memberId, name: body.creatorName, destination: res.destination });
+      store.set(res.tripId, { name: body.creatorName, destination: res.destination });
       location.search = `?trip=${res.tripId}`;
     });
   });
@@ -120,7 +295,7 @@
     busy(f.querySelector("button"), async () => {
       const tripId = params.get("trip");
       const res = await api("POST", `/trips/${encodeURIComponent(tripId)}/join`, { name: f.name.value, token: params.get("token") });
-      store.set(tripId, { memberId: res.memberId, name: f.name.value, destination: res.destination });
+      store.set(tripId, { name: f.name.value, destination: res.destination });
       location.search = `?trip=${tripId}`;
     });
   });
@@ -138,7 +313,14 @@
       clearTimeout(pollTimer);
       if (keepPolling) pollTimer = setTimeout(loadTrip, POLL_MS);
     } catch (e) {
+      if (e.status === 401) return;                       // already sent back to the sign-in screen
+      if (e.status === 403 && new URLSearchParams(location.search).get("token")) {
+        const f = $("#form-join");                        // signed in, not a member yet: join with the link
+        if (!f.name.value) f.name.value = (auth.session()?.email || "").split("@")[0].slice(0, 40);
+        return show("view-join");
+      }
       toast(e.message, true);
+      if (e.status === 403 || e.status === 404) renderHome();
     }
   }
 
@@ -363,14 +545,14 @@
 
   // ------------------------------------------------------------ router
   function route() {
+    if (!auth.session()) return showAuth();             // the URL (?trip=&token=) is kept for after sign-in
     const params = new URLSearchParams(location.search);
     const tripId = params.get("trip");
     if (!tripId) return renderHome();
     currentTrip = tripId;
-    if (store.get(tripId)) return loadTrip();
-    if (params.get("token")) return show("view-join");
-    toast("You are not a member of this trip on this device", true);
-    return renderHome();
+    // Membership lives in DynamoDB, tied to the Cognito user: it works from any device.
+    // If the API answers 403 and the URL has an invite token, loadTrip shows the join form.
+    return loadTrip();
   }
 
   route();

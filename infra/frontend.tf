@@ -145,11 +145,22 @@ resource "aws_s3_object" "frontend" {
   cache_control = "max-age=60"
 }
 
-# config.js is generated: it tells the browser where the API lives.
+# config.js is generated: it tells the browser where the API and the Cognito client live
+# (both are public values: the client has no secret).
+locals {
+  frontend_config = {
+    apiBaseUrl = aws_apigatewayv2_api.http.api_endpoint
+    cognito = {
+      region   = var.region
+      clientId = aws_cognito_user_pool_client.web.id
+    }
+  }
+}
+
 resource "aws_s3_object" "frontend_config" {
   bucket        = aws_s3_bucket.frontend.id
   key           = "config.js"
-  content       = "window.TRIPPLANNER_CONFIG = ${jsonencode({ apiBaseUrl = aws_apigatewayv2_api.http.api_endpoint })};\n"
+  content       = "window.TRIPPLANNER_CONFIG = ${jsonencode(local.frontend_config)};\n"
   content_type  = "application/javascript"
   cache_control = "no-cache"
 }

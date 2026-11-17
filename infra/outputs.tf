@@ -8,6 +8,16 @@ output "api_url" {
   value       = aws_apigatewayv2_api.http.api_endpoint
 }
 
+output "cognito_user_pool_id" {
+  description = "Cognito user pool with the travellers' accounts (see Users in the AWS console)"
+  value       = aws_cognito_user_pool.users.id
+}
+
+output "cognito_client_id" {
+  description = "Cognito app client used by the frontend"
+  value       = aws_cognito_user_pool_client.web.id
+}
+
 output "datalake_bucket" {
   description = "S3 data lake (raw/, curated/, analytics/)"
   value       = aws_s3_bucket.datalake.bucket
