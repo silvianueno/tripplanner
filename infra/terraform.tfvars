@@ -13,7 +13,7 @@ create_iam_roles = true
 llm_mode         = "mock"
 bedrock_model_id = "amazon.nova-lite-v1:0"
 
-enable_cloudfront = false
+enable_cloudfront = true
 enable_analytics  = true
 enable_budget     = false
 alert_email       = ""
