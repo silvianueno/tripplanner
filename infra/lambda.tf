@@ -28,6 +28,7 @@ locals {
     GENERATOR_FUNCTION_NAME = local.fn_names.generator
     OPENTRIPMAP_SECRET_ARN  = aws_secretsmanager_secret.opentripmap.arn
     FRONTEND_URL            = local.frontend_url
+    TRIP_TOPIC_ARN          = aws_sns_topic.trip_ready.arn
     LLM_MODE                = var.llm_mode
     BEDROCK_MODEL_ID        = var.bedrock_model_id
     PLACES_TTL_DAYS         = tostring(var.places_ttl_days)

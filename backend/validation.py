@@ -6,6 +6,7 @@ from datetime import date
 from places.categories import BUDGETS, CATEGORIES, PACES
 
 MAX_TRIP_DAYS = 7
+MIN_GROUP_SIZE, MAX_GROUP_SIZE = 2, 10   # travellers per trip, creator included
 NAME_RE = re.compile(r"^[\w .'-]{1,40}$", re.UNICODE)
 DESTINATION_RE = re.compile(r"^[^\W\d_][\w .'-]{1,59}$", re.UNICODE)
 
@@ -37,7 +38,11 @@ def validate_new_trip(body):
         raise ValidationError("'endDate' must be on or after 'startDate'")
     if (end - start).days + 1 > MAX_TRIP_DAYS:
         raise ValidationError(f"Trips are limited to {MAX_TRIP_DAYS} days in the MVP")
-    return destination, creator, start.isoformat(), end.isoformat()
+    group_size = body.get("groupSize")
+    if isinstance(group_size, bool) or not isinstance(group_size, int) \
+            or not MIN_GROUP_SIZE <= group_size <= MAX_GROUP_SIZE:
+        raise ValidationError(f"'groupSize' must be a whole number of travellers from {MIN_GROUP_SIZE} to {MAX_GROUP_SIZE}")
+    return destination, creator, start.isoformat(), end.isoformat(), group_size
 
 
 def validate_join(body):

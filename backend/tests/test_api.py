@@ -28,9 +28,10 @@ def prefs_body(**interests):
     return {"interests": base, "pace": "moderate", "budget": "medium", "swipes": []}
 
 
-def create_trip(dest="Barcelona", user=ALEJANDRA):
-    status, body = call("POST", "/trips", {"destination": dest, "startDate": "2026-12-04",
-                                            "endDate": "2026-12-05", "creatorName": "Alejandra"}, user=user)
+def create_trip(dest="Barcelona", user=ALEJANDRA, group_size=5):
+    # group_size 5 > the members these tests add: the trip never completes, generation stays manual
+    status, body = call("POST", "/trips", {"destination": dest, "startDate": "2026-12-04", "endDate": "2026-12-05",
+                                            "creatorName": "Alejandra", "groupSize": group_size}, user=user)
     assert status == 201, body
     return body
 

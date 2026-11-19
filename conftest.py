@@ -1,4 +1,4 @@
-"""Shared pytest fixtures: a fake AWS account (moto) with the same tables as Terraform."""
+"""Shared pytest fixtures: a fake AWS account (moto) with the same tables (and SNS topic) as Terraform."""
 
 import os
 
@@ -15,10 +15,11 @@ TABLES = {
 
 
 def _reset_all_clients():
-    from backend import db, invoke
+    from backend import db, invoke, notify
     from llm import bedrock
     from places import storage
     db.reset_clients()
+    notify.reset_client()
     storage.reset_clients()
     bedrock.reset_client()
     invoke._lambda.cache_clear()
@@ -26,7 +27,7 @@ def _reset_all_clients():
 
 @pytest.fixture
 def aws(monkeypatch):
-    """Fake AWS with DynamoDB tables + data lake bucket. LLM in mock mode, Lambdas run in-process."""
+    """Fake AWS with DynamoDB tables + data lake bucket + SNS topic. LLM in mock mode, Lambdas run in-process."""
     env = {
         "AWS_DEFAULT_REGION": "us-east-1", "AWS_ACCESS_KEY_ID": "testing",
         "AWS_SECRET_ACCESS_KEY": "testing", "AWS_SESSION_TOKEN": "testing",
@@ -51,6 +52,8 @@ def aws(monkeypatch):
                 BillingMode="PAY_PER_REQUEST",
             )
         boto3.client("s3", region_name="us-east-1").create_bucket(Bucket=env["DATALAKE_BUCKET"])
+        topic = boto3.client("sns", region_name="us-east-1").create_topic(Name="tripplanner-trip-ready")
+        monkeypatch.setenv("TRIP_TOPIC_ARN", topic["TopicArn"])
         yield
         _reset_all_clients()
 

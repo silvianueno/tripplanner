@@ -81,6 +81,12 @@ def finish_generation(trip_id, status, version=None, error=None):
                                       ExpressionAttributeNames=names, ExpressionAttributeValues=values)
 
 
+def mark_notified(trip_id):
+    """Remember that the trip-complete e-mail was sent (it is sent only once per trip)."""
+    _table("TRIPS_TABLE").update_item(Key={"tripId": trip_id}, UpdateExpression="SET notifiedAt = :t",
+                                      ExpressionAttributeValues={":t": now()})
+
+
 # ------------------------------------------------------------------ members
 
 def put_member(member):

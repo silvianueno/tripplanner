@@ -94,6 +94,12 @@ data "aws_iam_policy_document" "api" {
     actions   = ["bedrock:InvokeModel"]
     resources = local.bedrock_resources
   }
+
+  statement {
+    sid       = "SubscribeTravellerEmails"
+    actions   = ["sns:Subscribe"]
+    resources = [aws_sns_topic.trip_ready.arn]
+  }
 }
 
 # ------------------------------------------------------------ Places ETL function
@@ -161,5 +167,11 @@ data "aws_iam_policy_document" "generator" {
     sid       = "WriteAnalyticsZone"
     actions   = ["s3:PutObject"]
     resources = ["${aws_s3_bucket.datalake.arn}/analytics/*"]
+  }
+
+  statement {
+    sid       = "EmailCompletedTrip"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.trip_ready.arn]
   }
 }

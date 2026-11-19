@@ -7,6 +7,7 @@
       -> llm.write_itinerary        (Adriana)  grounded texts + trade-offs
       -> save new itinerary version, status = done   (or failed + error)
       -> analytics record to S3 (queried with Athena)
+      -> trip complete (all groupSize travellers answered)? e-mail the itinerary once (Amazon SNS)
 """
 
 import json
@@ -16,7 +17,7 @@ import time
 from datetime import date
 from statistics import median
 
-from backend import db, invoke
+from backend import db, invoke, notify
 from llm.itinerary import write_itinerary
 from places import storage as places_storage
 from places.categories import PLACES_PER_DAY
@@ -67,6 +68,21 @@ def _write_analytics(trip, itinerary, meta, scoring_result, n_members, version):
         log.warning("analytics write failed: %s", exc)
 
 
+def _email_if_complete(trip, itinerary, places_by_id, members):
+    """Trip finished = every expected traveller's preferences are IN this itinerary -> e-mail it once."""
+    group_size = trip.get("groupSize")
+    if not group_size or len(members) < int(group_size) or trip.get("notifiedAt"):
+        return
+    try:
+        subject, body = notify.itinerary_email(trip, itinerary, places_by_id, members)
+        message_id = notify.publish_trip_complete(trip["tripId"], [m["memberId"] for m in members], subject, body)
+        db.mark_notified(trip["tripId"])
+        log.info(json.dumps({"event": "trip_complete_email", "tripId": trip["tripId"],
+                             "recipients": len(members), "snsMessageId": message_id}))
+    except Exception as exc:  # like analytics: the e-mail must never break the user flow
+        log.warning("trip-complete e-mail failed: %s", exc)
+
+
 def run(trip_id):
     trip = db.get_trip(trip_id)
     if not trip:
@@ -92,6 +108,7 @@ def run(trip_id):
         meta.update({"conflicts": result["conflicts"], "selectedPlaceIds": result["selectedPlaceIds"],
                      "placesPerDay": per_day, "durationS": round(time.time() - started, 2)})
         version = db.save_itinerary(trip_id, itinerary, meta)
+        _email_if_complete(trip, itinerary, places_by_id, members)   # before "done": the UI then sees emailSent
         db.finish_generation(trip_id, "done", version=version)
         _write_analytics(trip, itinerary, meta, result, len(preferences), version)
         log.info(json.dumps({"event": "itinerary_generated", "tripId": trip_id, "version": version,

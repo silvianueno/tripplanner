@@ -71,7 +71,11 @@
           <label>Start <input type="date" name="startDate" required></label>
           <label>End <input type="date" name="endDate" required></label>
         </div>
+        <label>Travellers (including you)
+          <input type="number" name="groupSize" min="2" max="10" step="1" value="4" required inputmode="numeric">
+        </label>
         <p class="hint">Up to 7 days. Demo cities have the best data.</p>
+        <p class="hint">When all travellers have answered, the itinerary is created automatically and emailed to everyone.</p>
         <button class="btn primary" type="submit">Create trip</button>
       </form>
       <div id="my-trips" class="card" hidden>
@@ -112,6 +116,7 @@
       <div class="card">
         <h3>Who's coming <span id="submitted-count" class="muted"></span></h3>
         <ul id="members" class="members"></ul>
+        <p id="email-hint" class="hint" hidden></p>
       </div>
 
       <!-- Preferences wizard -->
