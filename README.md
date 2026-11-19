@@ -27,6 +27,9 @@ flowchart LR
   GEN --> DDB
   GEN -->|grounded texts| BR
   GEN --> DLA[(S3 analytics/)]
+  API -->|subscribe e-mail| SNS[Amazon SNS<br/>trip-ready topic]
+  GEN -->|trip complete| SNS
+  SNS -->|e-mail itinerary| U
   DL --> ATH[Glue Data Catalog + Athena]
   DLA --> ATH
 ```
@@ -39,6 +42,7 @@ flowchart LR
 | Async work | Lambda async invoke (`places-fetcher`, `generator`) | LLM calls exceed API Gateway's ~30 s limit; the frontend polls |
 | Data | DynamoDB (4 tables, on-demand) | key-value access, TTL cache for places |
 | AI | Amazon Bedrock (Converse API, `amazon.nova-lite-v1:0`) | free text → JSON, itinerary texts and trade-offs |
+| Notifications | Amazon SNS topic, e-mail subscriptions with a filter policy | when all travellers have answered, the itinerary is e-mailed to the group (pub/sub + message filtering) |
 | Data lake | S3 raw / curated / analytics + Glue Catalog + Athena | ETL zones, SQL analytics on itineraries |
 | Security | IAM least privilege (or LabRole), Secrets Manager, HTTPS | see `infra/iam.tf` |
 | Ops | CloudWatch Logs + alarms, GitHub Actions, Terraform | IaC + GitOps |
@@ -48,7 +52,7 @@ flowchart LR
 | Folder | Owner | Content |
 |---|---|---|
 | `infra/` | Alejandra | Terraform for everything above |
-| `backend/` | Anna | `api.py` (6 endpoints), `worker.py` (generation pipeline), `db.py`, `validation.py` |
+| `backend/` | Anna | `api.py` (6 endpoints), `worker.py` (generation pipeline), `db.py`, `validation.py`, `notify.py` (SNS e-mails) |
 | `places/` | Silvia | ETL (`fetcher.py`, `opentripmap.py`, `transform.py`, `storage.py`), `scheduler.py`, `seed/` |
 | `scoring/` | Martina | `score.py`: per-member scores, fair group selection, conflicts |
 | `llm/` | Adriana | `bedrock.py`, `prompts.py`, `free_text.py` (`parse_free_text`), `itinerary.py` |
@@ -59,8 +63,8 @@ flowchart LR
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                  # 41 tests, AWS mocked with moto
-python scripts/local_server.py          # http://localhost:8000 (sign-up codes are printed in this terminal)
+pytest                                  # 46 tests, AWS mocked with moto
+python scripts/local_server.py          # http://localhost:8000 (sign-up codes and trip e-mails are printed in this terminal)
 ```
 
 The local server simulates DynamoDB and S3 in memory, uses the seed places and rule-based texts (no LLM).
@@ -104,6 +108,11 @@ Open a second browser or a private window to join as another traveller.
   `X-Member-Id`. API Gateway rejects missing or invalid tokens with 401; the member id of a trip is the user's
   Cognito `sub`. Joining still needs the invite token; joining twice with the same account is a no-op (200).
   `POST /trips/{id}/join` therefore no longer creates a random member id.
+- **Trip size + e-mail (SNS)**: `POST /trips` also needs `groupSize` (2–10 travellers, creator included).
+  `POST /trips/{id}/join` answers 409 when the trip is full. When the last of the `groupSize` travellers saves
+  their preferences, the generation starts by itself (the creator can still generate earlier by hand) and the
+  worker e-mails the itinerary once to every traveller. `GET /trips/{id}` adds `groupSize` and `emailSent`.
+  Trips created before this change (no `groupSize`) keep the old behaviour.
 
 ## Known limitations
 
@@ -111,4 +120,9 @@ Open a second browser or a private window to join as another traveller.
 - Scheduling is greedy by proximity, not real route optimisation; far places (e.g. Ostia beach) can end up in a city day.
 - Anyone **signed in** with the invite link can join a trip (the link is the invitation; Cognito proves who joined).
 - Cognito sends emails with its built-in sender (about 50 per day): enough for the MVP, SES would be needed in production.
+- SNS e-mail subscriptions must be confirmed: each traveller receives an "AWS Notification - Subscription Confirmation"
+  e-mail the first time they create or join a trip, and only confirmed addresses get the itinerary. The e-mail is
+  plain text (SNS), sent once per trip; SES would allow HTML e-mails in production.
+- If the organiser generates before everyone has answered, that itinerary is a preview: the remaining travellers
+  can still answer, and the e-mail goes out (with a new itinerary) when the last one does.
 - LLM output varies between runs; structure never comes from the LLM, only texts.

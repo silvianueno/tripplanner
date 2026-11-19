@@ -1,9 +1,10 @@
 """Lambda tripplanner-api: one function behind API Gateway (HTTP API, payload v2).
 
 Routes (contract section 4):
-  POST /trips                    create trip (+ creator as first member), triggers place ETL
-  POST /trips/{id}/join          join with name + invite token
-  POST /trips/{id}/preferences   save one member's preferences (free text -> LLM)
+  POST /trips                    create trip (+ creator as first member, + groupSize), triggers place ETL
+  POST /trips/{id}/join          join with name + invite token (409 when the trip already has groupSize members)
+  POST /trips/{id}/preferences   save one member's preferences (free text -> LLM); the last of the
+                                 groupSize answers starts the generation automatically (trip complete)
   GET  /places?tripId=           candidate places for the swipe cards
   POST /trips/{id}/generate      creator only, >= 2 members submitted; async, returns 202
   GET  /trips/{id}               trip, members, status, latest itinerary (frontend polls)
@@ -16,7 +17,9 @@ Authentication (who you are) = Amazon Cognito:
 Authorisation (what you can do) = this code:
   * Joining a trip requires its random invite token -> proves you received the link.
   * Every other trip call requires the caller to be a member of THAT trip (otherwise 403).
-  * Only the creator can generate.
+  * Only the creator can generate (manually; the generation also starts by itself when the trip is complete).
+Notifications = Amazon SNS (backend/notify.py): creating or joining a trip subscribes the user's e-mail;
+when the trip is complete the worker e-mails the itinerary to every traveller.
 """
 
 import base64
@@ -27,7 +30,7 @@ import secrets
 import uuid
 from decimal import Decimal
 
-from backend import db, invoke, validation
+from backend import db, invoke, notify, validation
 from llm.free_text import parse_free_text
 from places import storage as places_storage
 from places.fetcher import normalize_destination
@@ -107,20 +110,22 @@ def _invite_link(trip_id, token):
 
 def create_trip(event, params):
     user = _user(event)
-    destination, creator_name, start, end = validation.validate_new_trip(_body(event))
+    destination, creator_name, start, end, group_size = validation.validate_new_trip(_body(event))
     destination = normalize_destination(destination)
     trip_id = uuid.uuid4().hex[:12]
     member_id = user["sub"]
     token = secrets.token_urlsafe(16)
     db.put_trip({"tripId": trip_id, "destination": destination, "startDate": start, "endDate": end,
                  "creatorMemberId": member_id, "inviteToken": token, "status": "collecting",
-                 "createdAt": db.now()})
+                 "groupSize": group_size, "createdAt": db.now()})
     db.put_member({"tripId": trip_id, "memberId": member_id, "name": creator_name,
                    "isCreator": True, "submitted": False, "joinedAt": db.now()})
+    notify.subscribe(user["email"], member_id)
     # Places must exist before swipes: start the ETL now, asynchronously.
     invoke.invoke("PLACES_FUNCTION_NAME", {"destination": destination, "tripId": trip_id})
     return response(201, {"tripId": trip_id, "memberId": member_id, "inviteToken": token,
-                          "inviteLink": _invite_link(trip_id, token), "destination": destination})
+                          "inviteLink": _invite_link(trip_id, token), "destination": destination,
+                          "groupSize": group_size})
 
 
 def join_trip(event, params):
@@ -136,9 +141,13 @@ def join_trip(event, params):
                               "destination": trip["destination"]})
     if trip["status"] == "generating":
         raise HttpError(409, "The itinerary is being generated, try again in a minute")
+    group_size = trip.get("groupSize")      # None for trips created before groupSize existed
+    if group_size and len(db.list_members(trip["tripId"])) >= int(group_size):
+        raise HttpError(409, f"This trip is already full ({int(group_size)} travellers)")
     member_id = user["sub"]
     db.put_member({"tripId": trip["tripId"], "memberId": member_id, "name": name,
                    "isCreator": False, "submitted": False, "joinedAt": db.now()})
+    notify.subscribe(user["email"], member_id)
     return response(201, {"tripId": trip["tripId"], "memberId": member_id, "destination": trip["destination"]})
 
 
@@ -152,6 +161,13 @@ def save_preferences(event, params):
     if free_text:
         stored["freeText"] = free_text
     db.save_preferences(trip["tripId"], member["memberId"], stored)
+    # Trip complete = this was the last of the groupSize answers -> generate without waiting for a click.
+    # The worker then e-mails the itinerary to everyone (SNS). start_generation's lock avoids double runs.
+    group_size = trip.get("groupSize")
+    if group_size and not member.get("submitted"):
+        submitted = [m for m in db.list_members(trip["tripId"]) if m.get("submitted")]
+        if len(submitted) >= int(group_size) and db.start_generation(trip["tripId"]):
+            invoke.invoke("GENERATOR_FUNCTION_NAME", {"tripId": trip["tripId"]})
     return response(200, {"saved": True, "freeTextParsed": prefs["freeTextParsed"]})
 
 
@@ -203,6 +219,8 @@ def get_trip(event, params):
         "members": [{"memberId": m["memberId"], "name": m["name"], "submitted": bool(m.get("submitted")),
                      "isCreator": bool(m.get("isCreator"))} for m in sorted(members, key=lambda m: (not m.get("isCreator"), m["joinedAt"]))],
         "submittedCount": len(submitted),
+        "groupSize": trip.get("groupSize"),
+        "emailSent": bool(trip.get("notifiedAt")),
         "canGenerate": len(submitted) >= MIN_MEMBERS_TO_GENERATE and trip["status"] != "generating",
         "itinerary": None,
     }

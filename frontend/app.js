@@ -280,7 +280,7 @@
     const f = ev.target;
     busy(f.querySelector("button"), async () => {
       const body = { creatorName: f.creatorName.value, destination: f.destination.value,
-                     startDate: f.startDate.value, endDate: f.endDate.value };
+                     startDate: f.startDate.value, endDate: f.endDate.value, groupSize: Number(f.groupSize.value) };
       const res = await api("POST", "/trips", body);
       store.set(res.tripId, { name: body.creatorName, destination: res.destination });
       location.search = `?trip=${res.tripId}`;
@@ -342,7 +342,14 @@
       $("#invite-link").value = link;
     }
 
-    $("#submitted-count").textContent = `(${s.submittedCount}/${s.members.length} ready)`;
+    $("#submitted-count").textContent = `(${s.submittedCount}/${s.groupSize || s.members.length} ready)`;
+    // Trip-complete e-mail (Amazon SNS). Trips created before groupSize existed show nothing.
+    const emailHint = $("#email-hint");
+    emailHint.hidden = !s.groupSize;
+    emailHint.textContent = s.emailSent
+      ? "📧 The final itinerary has been emailed to the whole group."
+      : `📧 When all ${s.groupSize} travellers have answered, the itinerary is created automatically and emailed to everyone. ` +
+        "Confirm the “AWS Notification - Subscription Confirmation” email in your inbox to receive it.";
     $("#members").replaceChildren(...s.members.map((m) =>
       el("li", { class: m.submitted ? "done" : "" },
         el("span", { class: "avatar", text: (m.name || "?").slice(0, 1).toUpperCase() }),
@@ -351,7 +358,9 @@
         el("span", { class: "check", text: m.submitted ? "✓ ready" : "…answering" }))));
 
     const hasItinerary = !!s.itinerary;
-    $("#prefs").hidden = s.me.submitted || s.status === "generating" || hasItinerary;
+    // With a group size, an early itinerary is a preview: whoever has not answered can still answer
+    // (the last answer regenerates it and e-mails the group). Old trips keep the previous behaviour.
+    $("#prefs").hidden = s.me.submitted || s.status === "generating" || (hasItinerary && !s.groupSize);
     if (!$("#prefs").hidden && !wizard.started) wizard.start();
 
     $("#generating").hidden = s.status !== "generating";
