@@ -63,7 +63,7 @@ flowchart LR
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                  # 46 tests, AWS mocked with moto
+pytest                                  # 50 tests, AWS mocked with moto
 python scripts/local_server.py          # http://localhost:8000 (sign-up codes and trip e-mails are printed in this terminal)
 ```
 
@@ -113,6 +113,11 @@ Open a second browser or a private window to join as another traveller.
   their preferences, the generation starts by itself (the creator can still generate earlier by hand) and the
   worker e-mails the itinerary once to every traveller. `GET /trips/{id}` adds `groupSize` and `emailSent`.
   Trips created before this change (no `groupSize`) keep the old behaviour.
+- **My trips (`GET /trips`)**: new route returning every trip of the signed-in user (destination, dates, status,
+  role), newest first, like Tricount's list of groups: it works on any device because it comes from DynamoDB, not
+  from the browser. It queries a new GSI `byMember` on the members table (PK `memberId` = Cognito `sub`, SK
+  `joinedAt`, projecting only `name`, `isCreator`, `submitted`) and reads the trips with one `BatchGetItem`.
+  The list never includes invite tokens. Adding the GSI is an in-place update: existing rows are indexed automatically.
 
 ## Known limitations
 

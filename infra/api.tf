@@ -10,6 +10,7 @@ locals {
     "GET /places",
     "POST /trips/{id}/generate",
     "GET /trips/{id}",
+    "GET /trips",
   ]
   cors_origins = concat([local.frontend_url], var.extra_cors_origins)
 }

@@ -117,20 +117,6 @@
     },
   };
 
-  // ------------------------------------------------------------ recent trips (localStorage, per user)
-  const store = {
-    key() { return `tp.trips.${auth.claims().sub || "anon"}`; },
-    all() {
-      try { return JSON.parse(localStorage.getItem(this.key()) || "{}"); } catch { return {}; }
-    },
-    get(tripId) { return this.all()[tripId]; },
-    set(tripId, data) {
-      const all = this.all();
-      all[tripId] = { ...(all[tripId] || {}), ...data };
-      try { localStorage.setItem(this.key(), JSON.stringify(all)); } catch { /* private mode */ }
-    },
-  };
-
   // ------------------------------------------------------------ API client
   let currentTrip = null;
 
@@ -267,12 +253,25 @@
       form.startDate.value = iso(start);
       form.endDate.value = iso(new Date(start.getTime() + 2 * 864e5));
     }
-    const trips = Object.entries(store.all());
-    $("#my-trips").hidden = trips.length === 0;
     if (!form.creatorName.value) form.creatorName.value = (auth.session()?.email || "").split("@")[0].slice(0, 40);
+    loadMyTrips();
+  }
+
+  // "My trips" comes from the API (members GSI in DynamoDB), so it is the same on every device.
+  async function loadMyTrips() {
+    const box = $("#my-trips");
     const list = $("#my-trips-list");
-    list.replaceChildren(...trips.map(([id, s]) =>
-      el("li", {}, el("a", { href: `?trip=${encodeURIComponent(id)}`, text: `${s.destination || "Trip"} · as ${s.name}` }))));
+    try {
+      const { trips } = await api("GET", "/trips");
+      box.hidden = trips.length === 0;
+      list.replaceChildren(...trips.map((t) => el("li", { class: "trip-row" },
+        el("a", { href: `?trip=${encodeURIComponent(t.tripId)}` },
+          el("strong", { text: t.destination }),
+          el("span", { class: "muted small", text: ` ${t.startDate} → ${t.endDate} · ${t.isCreator ? "organiser" : `as ${t.name}`}` })),
+        el("span", { class: `pill ${t.status}`, text: t.status }))));
+    } catch (e) {
+      if (e.status !== 401) toast(e.message, true);
+    }
   }
 
   $("#form-create").addEventListener("submit", (ev) => {
@@ -282,7 +281,6 @@
       const body = { creatorName: f.creatorName.value, destination: f.destination.value,
                      startDate: f.startDate.value, endDate: f.endDate.value, groupSize: Number(f.groupSize.value) };
       const res = await api("POST", "/trips", body);
-      store.set(res.tripId, { name: body.creatorName, destination: res.destination });
       location.search = `?trip=${res.tripId}`;
     });
   });
@@ -295,7 +293,6 @@
     busy(f.querySelector("button"), async () => {
       const tripId = params.get("trip");
       const res = await api("POST", `/trips/${encodeURIComponent(tripId)}/join`, { name: f.name.value, token: params.get("token") });
-      store.set(tripId, { name: f.name.value, destination: res.destination });
       location.search = `?trip=${tripId}`;
     });
   });
@@ -331,7 +328,6 @@
     const status = $("#trip-status");
     status.textContent = s.status;
     status.className = `pill ${s.status}`;
-    store.set(s.tripId, { destination: s.destination });
 
     $("#invite-card").hidden = !s.isCreator;
     if (s.isCreator && s.inviteLink) {
