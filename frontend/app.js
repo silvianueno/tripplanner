@@ -340,8 +340,9 @@
           ...items.map((item) => {
             const p = places[item.placeId] || { name: item.placeId, category: "" };
             const c = CAT[p.category] || { emoji: "📍", label: "" };
-            const map = p.lat != null ? el("a", { class: "map-link", target: "_blank", rel: "noopener",
-              href: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}`, text: "map ↗" }) : null;
+            const query = encodeURIComponent(`${p.name}, ${s.destination}`);
+            const map = p.name ? el("a", { class: "map-link", target: "_blank", rel: "noopener",
+              href: `https://www.openstreetmap.org/search?query=${query}`, text: "map ↗" }) : null;
             return el("div", { class: "activity" },
               el("div", { class: "activity-head" },
                 el("span", { class: "emoji", text: c.emoji }),
