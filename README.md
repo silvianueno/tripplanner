@@ -12,7 +12,8 @@ balances the whole group **and explains the compromises it made**.
 flowchart LR
   U[Browsers / phones] -->|HTTPS| CF[CloudFront CDN]
   CF -->|OAC| S3F[(S3 frontend - private)]
-  U -->|HTTPS + X-Member-Id| GW[API Gateway HTTP API<br/>CORS + throttling]
+  U -->|sign up / sign in| COG[Amazon Cognito<br/>user pool]
+  U -->|HTTPS + Cognito JWT| GW[API Gateway HTTP API<br/>JWT authorizer · CORS · throttling]
   GW --> API[Lambda api]
   API --> DDB[(DynamoDB<br/>trips · members · itineraries)]
   API -->|async invoke| ETL[Lambda places-fetcher<br/>ETL]
@@ -33,7 +34,8 @@ flowchart LR
 | Layer | Service | Why |
 |---|---|---|
 | Frontend | S3 + CloudFront (OAC) | static HTML/JS, HTTPS, private bucket |
-| API | API Gateway HTTP API → Lambda `api` | serverless REST backend, CORS, throttling |
+| Identity | Amazon Cognito user pool (email + password) | real user accounts; API Gateway verifies the JWT on every route |
+| API | API Gateway HTTP API → Lambda `api` | serverless REST backend, Cognito JWT authorizer, CORS, throttling |
 | Async work | Lambda async invoke (`places-fetcher`, `generator`) | LLM calls exceed API Gateway's ~30 s limit; the frontend polls |
 | Data | DynamoDB (4 tables, on-demand) | key-value access, TTL cache for places |
 | AI | Amazon Bedrock (Converse API, `amazon.nova-lite-v1:0`) | free text → JSON, itinerary texts and trade-offs |
@@ -57,8 +59,8 @@ flowchart LR
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                  # 37 tests, AWS mocked with moto
-python scripts/local_server.py          # http://localhost:8000
+pytest                                  # 41 tests, AWS mocked with moto
+python scripts/local_server.py          # http://localhost:8000 (sign-up codes are printed in this terminal)
 ```
 
 The local server simulates DynamoDB and S3 in memory, uses the seed places and rule-based texts (no LLM).
@@ -98,11 +100,15 @@ Open a second browser or a private window to join as another traveller.
 - Backward-compatible extensions: scoring returns `selectedPlaceIds` and `memberSatisfaction`; the itinerary adds
   `summary`, `memberSatisfaction` and `distanceKm` per day; `POST /trips` also needs `creatorName` and returns the
   creator's `memberId`; `GET /trips/{id}` adds `placeDetails` so the frontend can show names.
-- Member ids are random (`m-3f2a...`) instead of `m1`, so they cannot be guessed.
+- **Cognito (required by the professor)**: every call sends `Authorization: Bearer <Cognito ID token>` instead of
+  `X-Member-Id`. API Gateway rejects missing or invalid tokens with 401; the member id of a trip is the user's
+  Cognito `sub`. Joining still needs the invite token; joining twice with the same account is a no-op (200).
+  `POST /trips/{id}/join` therefore no longer creates a random member id.
 
 ## Known limitations
 
 - Places come from OpenTripMap (approximate ratings, no prices) or from a curated seed for Barcelona, Rome and London.
 - Scheduling is greedy by proximity, not real route optimisation; far places (e.g. Ostia beach) can end up in a city day.
-- No user accounts (by design for the MVP): anyone with the invite link can join.
+- Anyone **signed in** with the invite link can join a trip (the link is the invitation; Cognito proves who joined).
+- Cognito sends emails with its built-in sender (about 50 per day): enough for the MVP, SES would be needed in production.
 - LLM output varies between runs; structure never comes from the LLM, only texts.

@@ -1,6 +1,6 @@
 # API Gateway HTTP API (cheaper and simpler than REST API) -> api Lambda.
 # HTTPS only (TLS certificate managed by AWS), CORS restricted to our frontend,
-# throttling against abuse, JSON access logs in CloudWatch.
+# Cognito JWT authorizer on every route, throttling against abuse, JSON access logs in CloudWatch.
 
 locals {
   api_routes = [
@@ -21,7 +21,7 @@ resource "aws_apigatewayv2_api" "http" {
   cors_configuration {
     allow_origins = local.cors_origins
     allow_methods = ["GET", "POST", "OPTIONS"]
-    allow_headers = ["content-type", "x-member-id"]
+    allow_headers = ["content-type", "authorization"]
     max_age       = 3600
   }
 }
@@ -34,12 +34,28 @@ resource "aws_apigatewayv2_integration" "api" {
   timeout_milliseconds   = 29000
 }
 
+# Checks the Cognito ID token sent as "Authorization: Bearer <token>": signature (Cognito's public keys),
+# issuer (our user pool), audience (our web client) and expiry. Invalid or missing -> 401, Lambda never runs.
+resource "aws_apigatewayv2_authorizer" "cognito" {
+  api_id           = aws_apigatewayv2_api.http.id
+  name             = "${var.prefix}-cognito"
+  authorizer_type  = "JWT"
+  identity_sources = ["$request.header.Authorization"]
+
+  jwt_configuration {
+    issuer   = local.cognito_issuer
+    audience = [aws_cognito_user_pool_client.web.id]
+  }
+}
+
 resource "aws_apigatewayv2_route" "routes" {
   for_each = toset(local.api_routes)
 
-  api_id    = aws_apigatewayv2_api.http.id
-  route_key = each.value
-  target    = "integrations/${aws_apigatewayv2_integration.api.id}"
+  api_id             = aws_apigatewayv2_api.http.id
+  route_key          = each.value
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
 resource "aws_cloudwatch_log_group" "api_access" {
@@ -63,6 +79,7 @@ resource "aws_apigatewayv2_stage" "default" {
       requestId        = "$context.requestId"
       ip               = "$context.identity.sourceIp"
       routeKey         = "$context.routeKey"
+      user             = "$context.authorizer.claims.sub"
       status           = "$context.status"
       latencyMs        = "$context.responseLatency"
       integrationError = "$context.integrationErrorMessage"
