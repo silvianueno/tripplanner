@@ -77,6 +77,13 @@ data "aws_iam_policy_document" "api" {
     resources = [local.table_arns.trips, local.table_arns.members, local.table_arns.itineraries]
   }
 
+  # "My trips" (GET /trips): query the members GSI by user, then read those trips in one batch.
+  statement {
+    sid       = "MyTrips"
+    actions   = ["dynamodb:Query", "dynamodb:BatchGetItem"]
+    resources = ["${local.table_arns.members}/index/byMember", local.table_arns.trips]
+  }
+
   statement {
     sid       = "ReadPlacesCache"
     actions   = ["dynamodb:Query"]

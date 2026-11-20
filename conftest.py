@@ -6,6 +6,8 @@ import boto3
 import pytest
 from moto import mock_aws
 
+from scripts.local_tables import table_spec
+
 TABLES = {
     "TRIPS_TABLE": ("tripplanner-trips", [("tripId", "S")]),
     "MEMBERS_TABLE": ("tripplanner-members", [("tripId", "S"), ("memberId", "S")]),
@@ -44,13 +46,7 @@ def aws(monkeypatch):
         _reset_all_clients()
         ddb = boto3.client("dynamodb", region_name="us-east-1")
         for name, keys in TABLES.values():
-            ddb.create_table(
-                TableName=name,
-                KeySchema=[{"AttributeName": keys[0][0], "KeyType": "HASH"}]
-                + ([{"AttributeName": keys[1][0], "KeyType": "RANGE"}] if len(keys) > 1 else []),
-                AttributeDefinitions=[{"AttributeName": n, "AttributeType": t} for n, t in keys],
-                BillingMode="PAY_PER_REQUEST",
-            )
+            ddb.create_table(**table_spec(name, keys))
         boto3.client("s3", region_name="us-east-1").create_bucket(Bucket=env["DATALAKE_BUCKET"])
         topic = boto3.client("sns", region_name="us-east-1").create_topic(Name="tripplanner-trip-ready")
         monkeypatch.setenv("TRIP_TOPIC_ARN", topic["TopicArn"])

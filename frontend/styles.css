@@ -74,6 +74,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-colo
 .plain-list { list-style: none; padding: 0; margin: 0; }
 .plain-list li { padding: .35rem 0; border-bottom: 1px solid var(--line); }
 .plain-list a { color: var(--accent); }
+.trip-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.trip-row a { text-decoration: none; }
 
 .trip-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .pill {

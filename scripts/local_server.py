@@ -33,6 +33,7 @@ os.environ.update({
 import boto3  # noqa: E402
 from moto import mock_aws  # noqa: E402
 
+from scripts.local_tables import table_spec  # noqa: E402
 from scripts.local_cognito import FakeCognito  # noqa: E402
 
 COGNITO = FakeCognito(print_code=lambda msg: print(msg, flush=True))
@@ -44,6 +45,7 @@ ROUTES = [
     ("GET", r"^/places$", "GET /places"),
     ("POST", r"^/trips/(?P<id>[\w-]+)/generate$", "POST /trips/{id}/generate"),
     ("GET", r"^/trips/(?P<id>[\w-]+)$", "GET /trips/{id}"),
+    ("GET", r"^/trips$", "GET /trips"),
 ]
 
 
@@ -53,10 +55,7 @@ def create_fake_aws():
                        ("tripplanner-members", [("tripId", "S"), ("memberId", "S")]),
                        ("tripplanner-places", [("destination", "S"), ("placeId", "S")]),
                        ("tripplanner-itineraries", [("tripId", "S"), ("version", "N")])]:
-        ddb.create_table(TableName=name, BillingMode="PAY_PER_REQUEST",
-                         KeySchema=[{"AttributeName": keys[0][0], "KeyType": "HASH"}]
-                         + ([{"AttributeName": keys[1][0], "KeyType": "RANGE"}] if len(keys) > 1 else []),
-                         AttributeDefinitions=[{"AttributeName": n, "AttributeType": t} for n, t in keys])
+        ddb.create_table(**table_spec(name, keys))   # same keys and GSI as Terraform
     boto3.client("s3").create_bucket(Bucket=os.environ["DATALAKE_BUCKET"])
 
 

@@ -8,6 +8,7 @@ Routes (contract section 4):
   GET  /places?tripId=           candidate places for the swipe cards
   POST /trips/{id}/generate      creator only, >= 2 members submitted; async, returns 202
   GET  /trips/{id}               trip, members, status, latest itinerary (frontend polls)
+  GET  /trips                    "My trips": every trip the signed-in user belongs to (members GSI)
 
 Authentication (who you are) = Amazon Cognito:
   * Every route has a JWT authorizer in API Gateway: requests without a valid Cognito
@@ -239,6 +240,24 @@ def get_trip(event, params):
     return response(200, body)
 
 
+def list_my_trips(event, params):
+    """The trips of the signed-in user, on any device: a Query on the members GSI by Cognito sub."""
+    user = _user(event)
+    memberships = db.list_memberships(user["sub"])
+    trips = db.get_trips([m["tripId"] for m in memberships])
+    items = []
+    for m in memberships:
+        trip = trips.get(m["tripId"])
+        if not trip:
+            continue
+        # Never the invite token here: the list is a summary, the link is shown inside the trip.
+        items.append({"tripId": trip["tripId"], "destination": trip["destination"],
+                      "startDate": trip["startDate"], "endDate": trip["endDate"], "status": trip["status"],
+                      "name": m["name"], "isCreator": bool(m.get("isCreator")),
+                      "submitted": bool(m.get("submitted")), "joinedAt": m["joinedAt"]})
+    return response(200, {"trips": items})
+
+
 ROUTES = {
     "POST /trips": create_trip,
     "POST /trips/{id}/join": join_trip,
@@ -246,6 +265,7 @@ ROUTES = {
     "GET /places": get_places,
     "POST /trips/{id}/generate": generate,
     "GET /trips/{id}": get_trip,
+    "GET /trips": list_my_trips,
 }
 
 

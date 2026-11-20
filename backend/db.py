@@ -3,6 +3,7 @@
 Tables (created by Terraform, names injected as environment variables):
   tripplanner-trips        PK tripId
   tripplanner-members      PK tripId, SK memberId
+                           GSI byMember: PK memberId (Cognito sub), SK joinedAt -> "my trips"
   tripplanner-itineraries  PK tripId, SK version
 Complex objects (preferences, itinerary) are stored as JSON strings: simple,
 readable in the console, and no float/Decimal conversions.
@@ -102,6 +103,29 @@ def get_member(trip_id, member_id):
 def list_members(trip_id):
     resp = _table("MEMBERS_TABLE").query(KeyConditionExpression=Key("tripId").eq(trip_id))
     return resp.get("Items", [])
+
+
+def list_memberships(member_id, limit=50):
+    """Trips this user belongs to, newest first, from the byMember GSI (one Query, no Scan)."""
+    resp = _table("MEMBERS_TABLE").query(IndexName="byMember",
+                                         KeyConditionExpression=Key("memberId").eq(member_id),
+                                         ScanIndexForward=False, Limit=limit)
+    return resp["Items"]
+
+
+def get_trips(trip_ids):
+    """Several trips in one BatchGetItem call -> {tripId: trip}."""
+    name = os.environ["TRIPS_TABLE"]
+    found = {}
+    keys = [{"tripId": t} for t in dict.fromkeys(trip_ids)]
+    for i in range(0, len(keys), 100):              # BatchGetItem accepts up to 100 keys
+        request = {name: {"Keys": keys[i:i + 100]}}
+        while request:
+            resp = _dynamodb().batch_get_item(RequestItems=request)
+            for item in resp["Responses"].get(name, []):
+                found[item["tripId"]] = item
+            request = resp.get("UnprocessedKeys") or None   # retry what DynamoDB throttled
+    return found
 
 
 def save_preferences(trip_id, member_id, preferences):
