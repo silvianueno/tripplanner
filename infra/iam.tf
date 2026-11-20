@@ -107,6 +107,15 @@ data "aws_iam_policy_document" "api" {
     actions   = ["sns:Subscribe"]
     resources = [aws_sns_topic.trip_ready.arn]
   }
+
+  dynamic "statement" {
+    for_each = var.enable_satisfaction_model ? [1] : []
+    content {
+      sid       = "PredictGroupSatisfaction"
+      actions   = ["sagemaker:InvokeEndpoint"]
+      resources = [local.satisfaction_endpoint_arn]
+    }
+  }
 }
 
 # ------------------------------------------------------------ Places ETL function

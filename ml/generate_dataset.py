@@ -20,14 +20,14 @@ import csv
 import json
 import random
 import sys
-from itertools import combinations
 from pathlib import Path
-from statistics import mean, median, pstdev
+from statistics import mean
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from places.categories import BUDGETS, CATEGORIES, PACES, PLACES_PER_DAY  # noqa: E402
+from places.categories import BUDGETS, CATEGORIES, PACES  # noqa: E402
+from ml import features  # noqa: E402
 from scoring.score import score  # noqa: E402
 
 SEED_DIR = ROOT / "places" / "seed"
@@ -76,40 +76,8 @@ def random_member(rng, idx, places):
 
 
 def build_features(destination, days, preferences, cities):
-    """Numeric features known BEFORE generation (no label leakage).
-
-    The same function can be reused later to score a real trip.
-    """
-    n = len(preferences)
-    per_day = int(median(sorted(PLACES_PER_DAY[p["pace"]] for p in preferences)))
-    f = {
-        "members": n,
-        "days": days,
-        "places_per_day": per_day,
-        "activities": days * per_day,
-        "available_places": len(cities[destination]),
-    }
-    for city in sorted(cities):
-        f[f"city_{city.lower()}"] = int(city == destination)
-    for b in BUDGETS:
-        f[f"budget_{b}_share"] = round(sum(p["budget"] == b for p in preferences) / n, 3)
-    for p_ in PACES:
-        f[f"pace_{p_}_share"] = round(sum(p["pace"] == p_ for p in preferences) / n, 3)
-
-    vectors = [[p["interests"][c] for c in CATEGORIES] for p in preferences]
-    for i, c in enumerate(CATEGORIES):
-        col = [v[i] for v in vectors]
-        f[f"{c}_mean"] = round(mean(col), 3)
-        f[f"{c}_std"] = round(pstdev(col), 3)
-        f[f"{c}_min"] = min(col)
-    # How different the members are from each other (average pairwise distance)
-    dists = [sum((a - b) ** 2 for a, b in zip(u, v)) ** 0.5 for u, v in combinations(vectors, 2)]
-    f["interest_divergence"] = round(mean(dists), 3)
-    f["max_interest_avg"] = round(mean(max(v) for v in vectors), 3)
-    likes = [s["liked"] for p in preferences for s in p.get("swipes", [])]
-    f["swipes_total"] = len(likes)
-    f["swipes_like_share"] = round(sum(likes) / len(likes), 3) if likes else 0.5
-    return f
+    """Same features the API Lambda computes (ml/features.py)."""
+    return features.build_features(destination, days, preferences, len(cities[destination]))
 
 
 def simulate_trip(rng, cities):

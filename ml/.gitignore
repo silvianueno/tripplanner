@@ -1,5 +1,6 @@
 data/
 *.tar.gz
+!model/model.tar.gz
 xgboost-model
 .ipynb_checkpoints/
 __pycache__/

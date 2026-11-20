@@ -3,7 +3,7 @@
 # The 3 functions share the zip and only differ in their handler.
 
 locals {
-  python_packages = ["backend", "places", "scoring", "llm"]
+  python_packages = ["backend", "places", "scoring", "llm", "ml"]
 
   lambda_sources = toset(flatten([
     for pkg in local.python_packages : [
@@ -33,6 +33,7 @@ locals {
     BEDROCK_MODEL_ID        = var.bedrock_model_id
     PLACES_TTL_DAYS         = tostring(var.places_ttl_days)
     LOG_LEVEL               = "INFO"
+    SATISFACTION_ENDPOINT   = var.enable_satisfaction_model ? aws_sagemaker_endpoint.satisfaction[0].name : ""
   }
 }
 
