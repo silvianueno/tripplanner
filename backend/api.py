@@ -31,7 +31,7 @@ import secrets
 import uuid
 from decimal import Decimal
 
-from backend import db, invoke, notify, validation
+from backend import db, forecast, invoke, notify, validation
 from llm.free_text import parse_free_text
 from places import storage as places_storage
 from places.fetcher import normalize_destination
@@ -228,6 +228,10 @@ def get_trip(event, params):
     if body["isCreator"]:
         body["inviteLink"] = _invite_link(trip["tripId"], trip["inviteToken"])
         body["inviteToken"] = trip["inviteToken"]
+    # SageMaker: predicted satisfaction of the least happy traveller (None = no warning)
+    if body["isCreator"] and body["canGenerate"] and forecast.enabled():
+        n_places = len(places_storage.get_places(trip["destination"]))
+        body["satisfactionForecast"] = forecast.forecast(trip, members, n_places)
     latest = db.get_latest_itinerary(trip["tripId"])
     if latest:
         ids = {i["placeId"] for d in latest["itinerary"]["days"] for i in d["items"]}

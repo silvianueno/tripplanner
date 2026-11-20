@@ -371,11 +371,31 @@
       $("#waiting-text").textContent = text;
       $("#btn-generate").hidden = !s.isCreator;
       $("#btn-generate").disabled = !s.canGenerate;
+      renderForecast(s);
     }
 
     $("#itinerary").hidden = !hasItinerary || s.status === "generating";
     if (hasItinerary) renderItinerary(s);
     $("#btn-regenerate").hidden = !(s.isCreator && hasItinerary && s.status !== "generating");
+  }
+
+  // SageMaker: warning before generating (shown only to the organiser)
+  function renderForecast(s) {
+    let box = $("#forecast");
+    if (!box) {
+      box = el("p", { id: "forecast", class: "forecast" });
+      $("#waiting-text").after(box);
+    }
+    const f = s.satisfactionForecast;
+    box.hidden = !(s.isCreator && f);
+    if (box.hidden) return;
+    const pct = Math.round(f.minSatisfaction * 100);
+    box.className = `forecast ${f.level}`;
+    box.textContent = {
+      low: `⚠️ Your tastes are quite different: the least happy traveller would be around ${pct}%. Expect some compromises.`,
+      medium: `🙂 Reasonable match: the least happy traveller would be around ${pct}%.`,
+      high: `🎉 Great match! Even the least happy traveller would be around ${pct}%.`,
+    }[f.level] + " (predicted with Amazon SageMaker)";
   }
 
   $("#btn-copy").addEventListener("click", async () => {

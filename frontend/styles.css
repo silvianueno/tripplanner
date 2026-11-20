@@ -170,3 +170,8 @@ textarea { resize: vertical; }
   .row, .scores { grid-template-columns: 1fr; }
   .slider { grid-template-columns: 1fr 1fr 1.6rem; }
 }
+
+/* SageMaker satisfaction forecast (warning before generating) */
+.forecast { margin: .75rem 0; padding: .6rem .8rem; border-radius: 8px; background: #eef4ff; }
+.forecast.low { background: #fff4e5; }
+.forecast.high { background: #eafaf0; }
