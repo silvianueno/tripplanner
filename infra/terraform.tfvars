@@ -17,3 +17,6 @@ enable_cloudfront = true
 enable_analytics  = true
 enable_budget     = false
 alert_email       = ""
+
+# SageMaker Serverless: warning before generating (see INTEGRACION_SAGEMAKER.md)
+enable_satisfaction_model = true
