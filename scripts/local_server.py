@@ -27,7 +27,7 @@ os.environ.update({
     "TRIPS_TABLE": "tripplanner-trips", "MEMBERS_TABLE": "tripplanner-members",
     "PLACES_TABLE": "tripplanner-places", "ITINERARIES_TABLE": "tripplanner-itineraries",
     "DATALAKE_BUCKET": "tripplanner-datalake-local", "LOCAL_MODE": "1", "LOCAL_ASYNC": "1",
-    "LLM_MODE": "mock", "FRONTEND_URL": "",
+    "LLM_MODE": "mock", "FRONTEND_URL": "", "PROFILES_LOCAL": "1",
 })
 
 import boto3  # noqa: E402

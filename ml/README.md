@@ -1,4 +1,12 @@
-# ml/ — Group satisfaction prediction with Amazon SageMaker
+# ml/ — Machine learning with Amazon SageMaker
+
+**In the app today: traveller profiles (K-Means)**, in `ml/profiles/`. See `PERFILES_SAGEMAKER.md`
+at the repo root. The group-satisfaction model below is kept as an experiment and is switched off
+(`enable_satisfaction_model = false`).
+
+---
+
+## Experiment: group satisfaction prediction
 
 **Question:** before generating an itinerary, how satisfied will the *least satisfied* member of the group be?
 Target = `min_member_satisfaction` (0–1), the same field `worker.py` already writes to `S3 analytics/`.

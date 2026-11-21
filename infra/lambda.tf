@@ -34,6 +34,7 @@ locals {
     PLACES_TTL_DAYS         = tostring(var.places_ttl_days)
     LOG_LEVEL               = "INFO"
     SATISFACTION_ENDPOINT   = var.enable_satisfaction_model ? aws_sagemaker_endpoint.satisfaction[0].name : ""
+    PROFILES_ENDPOINT       = var.enable_traveller_profiles ? aws_sagemaker_endpoint.profiles[0].name : ""
   }
 }
 

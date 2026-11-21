@@ -351,7 +351,10 @@
         el("span", { class: "avatar", text: (m.name || "?").slice(0, 1).toUpperCase() }),
         el("span", { text: m.name + (m.memberId === s.me.memberId ? " (you)" : "") }),
         m.isCreator ? el("span", { class: "tag", text: "organiser" }) : null,
+        m.profile ? el("span", { class: "profile", title: "Traveller profile (K-Means on Amazon SageMaker)",
+                                 text: `${m.profile.emoji} ${m.profile.name}` }) : null,
         el("span", { class: "check", text: m.submitted ? "✓ ready" : "…answering" }))));
+    renderGroupProfiles(s.members);
 
     const hasItinerary = !!s.itinerary;
     // With a group size, an early itinerary is a preview: whoever has not answered can still answer
@@ -505,11 +508,31 @@
         const parsed = res.freeTextParsed || {};
         const extra = [parsed.must?.length ? `must: ${parsed.must.join(", ")}` : "", parsed.avoid?.length ? `avoid: ${parsed.avoid.join(", ")}` : ""]
           .filter(Boolean).join(" · ");
-        toast("Preferences saved" + (extra ? ` (${extra})` : ""));
+        const you = res.profile ? ` · you're a ${res.profile.emoji} ${res.profile.name}` : "";
+        toast("Preferences saved" + (extra ? ` (${extra})` : "") + you);
         loadTrip();
       });
     },
   };
+
+  // "Your group: 2 × 🍝 Foodie · 1 × 🏖️ Beach lover" from the profiles the model assigned
+  function renderGroupProfiles(members) {
+    let box = $("#group-profiles");
+    if (!box) {
+      box = el("p", { id: "group-profiles", class: "hint" });
+      $("#members").after(box);
+    }
+    const counts = new Map();
+    members.forEach((m) => {
+      if (!m.profile) return;
+      const key = `${m.profile.emoji} ${m.profile.name}`;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    box.hidden = counts.size < 1;
+    if (box.hidden) return;
+    const parts = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} × ${k}`);
+    box.textContent = `Your group: ${parts.join(" · ")} (profiles learned with Amazon SageMaker)`;
+  }
 
   $("#btn-like").addEventListener("click", () => wizard.swipe(true));
   $("#btn-dislike").addEventListener("click", () => wizard.swipe(false));

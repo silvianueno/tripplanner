@@ -1,0 +1,43 @@
+{
+ "k": 7,
+ "silhouette_by_k": {
+  "4": 0.078,
+  "5": 0.083,
+  "6": 0.083,
+  "7": 0.083,
+  "8": 0.079
+ },
+ "real_travellers": 0,
+ "simulated_travellers": 1500,
+ "real_weight": 5.0,
+ "profiles": [
+  {
+   "name": "Beach lover",
+   "share": 0.155
+  },
+  {
+   "name": "Night owl",
+   "share": 0.146
+  },
+  {
+   "name": "Culture lover",
+   "share": 0.145
+  },
+  {
+   "name": "Local explorer",
+   "share": 0.144
+  },
+  {
+   "name": "Nature lover",
+   "share": 0.14
+  },
+  {
+   "name": "History buff",
+   "share": 0.139
+  },
+  {
+   "name": "Foodie",
+   "share": 0.131
+  }
+ ]
+}

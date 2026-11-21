@@ -17,3 +17,17 @@ variable "satisfaction_memory_mb" {
   type        = number
   default     = 2048
 }
+
+# ------------------------------------------------------------------ SageMaker (traveller profiles, K-Means)
+
+variable "enable_traveller_profiles" {
+  description = "true = serve the traveller-profiles model (K-Means) on a SageMaker Serverless endpoint and show each traveller's profile in the app"
+  type        = bool
+  default     = false
+}
+
+variable "profiles_memory_mb" {
+  description = "Memory of the profiles serverless endpoint: 1024-6144 in steps of 1024"
+  type        = number
+  default     = 2048
+}

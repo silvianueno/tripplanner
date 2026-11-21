@@ -63,7 +63,7 @@ flowchart LR
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                  # 50 tests, AWS mocked with moto
+pytest                                  # 64 tests, AWS mocked with moto
 python scripts/local_server.py          # http://localhost:8000 (sign-up codes and trip e-mails are printed in this terminal)
 ```
 
@@ -118,6 +118,9 @@ Open a second browser or a private window to join as another traveller.
   from the browser. It queries a new GSI `byMember` on the members table (PK `memberId` = Cognito `sub`, SK
   `joinedAt`, projecting only `name`, `isCreator`, `submitted`) and reads the trips with one `BatchGetItem`.
   The list never includes invite tokens. Adding the GSI is an in-place update: existing rows are indexed automatically.
+- **Traveller profiles**: `POST /trips/{id}/preferences` now returns `profile` (`{id, name, emoji}` or null) and
+  `GET /trips/{id}` adds `members[].profile`. Assigned once by a K-Means model on a SageMaker Serverless endpoint
+  and stored in the members table (`profileJson`). Optional: `enable_traveller_profiles`. See `PERFILES_SAGEMAKER.md`.
 
 ## Known limitations
 
