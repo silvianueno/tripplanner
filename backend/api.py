@@ -31,7 +31,7 @@ import secrets
 import uuid
 from decimal import Decimal
 
-from backend import db, forecast, invoke, notify, validation
+from backend import db, forecast, invoke, notify, profiles, validation
 from llm.free_text import parse_free_text
 from places import storage as places_storage
 from places.fetcher import normalize_destination
@@ -162,6 +162,10 @@ def save_preferences(event, params):
     if free_text:
         stored["freeText"] = free_text
     db.save_preferences(trip["tripId"], member["memberId"], stored)
+    # Traveller profile (K-Means on SageMaker): asked once, stored in DynamoDB. None = feature off or failed.
+    profile = profiles.assign(stored)
+    if profile:
+        db.set_member_profile(trip["tripId"], member["memberId"], profile)
     # Trip complete = this was the last of the groupSize answers -> generate without waiting for a click.
     # The worker then e-mails the itinerary to everyone (SNS). start_generation's lock avoids double runs.
     group_size = trip.get("groupSize")
@@ -169,7 +173,7 @@ def save_preferences(event, params):
         submitted = [m for m in db.list_members(trip["tripId"]) if m.get("submitted")]
         if len(submitted) >= int(group_size) and db.start_generation(trip["tripId"]):
             invoke.invoke("GENERATOR_FUNCTION_NAME", {"tripId": trip["tripId"]})
-    return response(200, {"saved": True, "freeTextParsed": prefs["freeTextParsed"]})
+    return response(200, {"saved": True, "freeTextParsed": prefs["freeTextParsed"], "profile": profile})
 
 
 def get_places(event, params):
@@ -206,11 +210,26 @@ def generate(event, params):
     return response(202, {"status": "generating"})
 
 
+def _backfill_one_profile(trip_id, submitted):
+    """If a profile could not be assigned when saving (e.g. a cold start that timed out),
+    try again for ONE traveller per request, so polling never multiplies model calls."""
+    if not profiles.enabled():
+        return
+    for m in submitted:
+        if not m.get("profileJson") and m.get("preferencesJson"):
+            profile = profiles.assign(json.loads(m["preferencesJson"]))
+            if profile:
+                db.set_member_profile(trip_id, m["memberId"], profile)
+                m["profileJson"] = json.dumps(profile, ensure_ascii=False)
+            return
+
+
 def get_trip(event, params):
     trip = _trip_or_404(params["id"])
     caller = _member_or_403(trip["tripId"], event)
     members = db.list_members(trip["tripId"])
     submitted = [m for m in members if m.get("submitted")]
+    _backfill_one_profile(trip["tripId"], submitted)
     body = {
         "tripId": trip["tripId"], "destination": trip["destination"],
         "startDate": trip["startDate"], "endDate": trip["endDate"], "status": trip["status"],
@@ -218,7 +237,7 @@ def get_trip(event, params):
         "isCreator": caller["memberId"] == trip["creatorMemberId"],
         "me": {"memberId": caller["memberId"], "name": caller["name"], "submitted": bool(caller.get("submitted"))},
         "members": [{"memberId": m["memberId"], "name": m["name"], "submitted": bool(m.get("submitted")),
-                     "isCreator": bool(m.get("isCreator"))} for m in sorted(members, key=lambda m: (not m.get("isCreator"), m["joinedAt"]))],
+                     "isCreator": bool(m.get("isCreator")), "profile": db.member_profile(m)} for m in sorted(members, key=lambda m: (not m.get("isCreator"), m["joinedAt"]))],
         "submittedCount": len(submitted),
         "groupSize": trip.get("groupSize"),
         "emailSent": bool(trip.get("notifiedAt")),

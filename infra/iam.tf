@@ -116,6 +116,15 @@ data "aws_iam_policy_document" "api" {
       resources = [local.satisfaction_endpoint_arn]
     }
   }
+
+  dynamic "statement" {
+    for_each = var.enable_traveller_profiles ? [1] : []
+    content {
+      sid       = "AssignTravellerProfile"
+      actions   = ["sagemaker:InvokeEndpoint"]
+      resources = [local.profiles_endpoint_arn]
+    }
+  }
 }
 
 # ------------------------------------------------------------ Places ETL function

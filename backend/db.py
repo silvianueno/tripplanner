@@ -137,6 +137,20 @@ def save_preferences(trip_id, member_id, preferences):
     )
 
 
+def set_member_profile(trip_id, member_id, profile):
+    """Traveller profile from the K-Means model, stored once so reads never call SageMaker."""
+    _table("MEMBERS_TABLE").update_item(
+        Key={"tripId": trip_id, "memberId": member_id},
+        UpdateExpression="SET profileJson = :p",
+        ExpressionAttributeValues={":p": json.dumps(profile, ensure_ascii=False)},
+    )
+
+
+def member_profile(member):
+    raw = member.get("profileJson")
+    return json.loads(raw) if raw else None
+
+
 # ------------------------------------------------------------------ itineraries
 
 def save_itinerary(trip_id, itinerary, meta):

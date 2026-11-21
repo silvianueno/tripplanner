@@ -1,0 +1,252 @@
+{
+ "model": "traveller-profiles",
+ "algorithm": "k-means",
+ "features": [
+  "food",
+  "culture_museums",
+  "history_landmarks",
+  "nightlife",
+  "nature_outdoors",
+  "beaches",
+  "shopping",
+  "local_experience",
+  "pace",
+  "budget"
+ ],
+ "mean": [
+  4.67933,
+  4.81267,
+  4.67667,
+  4.79333,
+  4.664,
+  4.842,
+  4.79867,
+  4.78533,
+  4.98667,
+  5.06
+ ],
+ "scale": [
+  2.6279,
+  2.66137,
+  2.67285,
+  2.70628,
+  2.65514,
+  2.67028,
+  2.71627,
+  2.70935,
+  4.09062,
+  4.06977
+ ],
+ "profiles": [
+  {
+   "id": 0,
+   "name": "Beach lover",
+   "emoji": "🏖️",
+   "share": 0.155,
+   "centre": [
+    -0.06743,
+    -0.35374,
+    -0.24192,
+    -0.21861,
+    -0.01408,
+    1.51053,
+    0.06464,
+    -0.41342,
+    0.08195,
+    -0.10438
+   ],
+   "centreRaw": {
+    "food": 4.5,
+    "culture_museums": 3.9,
+    "history_landmarks": 4.0,
+    "nightlife": 4.2,
+    "nature_outdoors": 4.6,
+    "beaches": 8.9,
+    "shopping": 5.0,
+    "local_experience": 3.7,
+    "pace": 5.3,
+    "budget": 4.6
+   }
+  },
+  {
+   "id": 1,
+   "name": "Night owl",
+   "emoji": "🌙",
+   "share": 0.146,
+   "centre": [
+    -0.07259,
+    -0.27104,
+    -0.31466,
+    1.49029,
+    -0.32231,
+    -0.37346,
+    0.04554,
+    -0.28817,
+    0.38279,
+    0.11428
+   ],
+   "centreRaw": {
+    "food": 4.5,
+    "culture_museums": 4.1,
+    "history_landmarks": 3.8,
+    "nightlife": 8.8,
+    "nature_outdoors": 3.8,
+    "beaches": 3.8,
+    "shopping": 4.9,
+    "local_experience": 4.0,
+    "pace": 6.6,
+    "budget": 5.5
+   }
+  },
+  {
+   "id": 2,
+   "name": "Culture lover",
+   "emoji": "🎨",
+   "share": 0.145,
+   "centre": [
+    -0.25851,
+    1.44238,
+    -0.03349,
+    -0.36434,
+    -0.20862,
+    -0.26035,
+    0.14843,
+    -0.52689,
+    0.21072,
+    -0.07673
+   ],
+   "centreRaw": {
+    "food": 4.0,
+    "culture_museums": 8.7,
+    "history_landmarks": 4.6,
+    "nightlife": 3.8,
+    "nature_outdoors": 4.1,
+    "beaches": 4.1,
+    "shopping": 5.2,
+    "local_experience": 3.4,
+    "pace": 5.8,
+    "budget": 4.7
+   }
+  },
+  {
+   "id": 3,
+   "name": "Local explorer",
+   "emoji": "🧭",
+   "share": 0.144,
+   "centre": [
+    -0.26203,
+    0.07213,
+    -0.43503,
+    -0.14431,
+    -0.30239,
+    -0.02925,
+    -0.20029,
+    1.5556,
+    -0.02503,
+    -0.083
+   ],
+   "centreRaw": {
+    "food": 4.0,
+    "culture_museums": 5.0,
+    "history_landmarks": 3.5,
+    "nightlife": 4.4,
+    "nature_outdoors": 3.9,
+    "beaches": 4.8,
+    "shopping": 4.3,
+    "local_experience": 9.0,
+    "pace": 4.9,
+    "budget": 4.7
+   }
+  },
+  {
+   "id": 4,
+   "name": "Nature lover",
+   "emoji": "🌳",
+   "share": 0.14,
+   "centre": [
+    -0.34911,
+    -0.16937,
+    -0.24069,
+    -0.25795,
+    1.55953,
+    -0.49544,
+    -0.01178,
+    -0.08422,
+    0.00908,
+    0.00281
+   ],
+   "centreRaw": {
+    "food": 3.8,
+    "culture_museums": 4.4,
+    "history_landmarks": 4.0,
+    "nightlife": 4.1,
+    "nature_outdoors": 8.8,
+    "beaches": 3.5,
+    "shopping": 4.8,
+    "local_experience": 4.6,
+    "pace": 5.0,
+    "budget": 5.1
+   }
+  },
+  {
+   "id": 5,
+   "name": "History buff",
+   "emoji": "🏛️",
+   "share": 0.139,
+   "centre": [
+    -0.3262,
+    -0.31258,
+    1.59052,
+    -0.22031,
+    -0.30983,
+    -0.2199,
+    -0.14004,
+    -0.10177,
+    -0.49624,
+    -0.05609
+   ],
+   "centreRaw": {
+    "food": 3.8,
+    "culture_museums": 4.0,
+    "history_landmarks": 8.9,
+    "nightlife": 4.2,
+    "nature_outdoors": 3.8,
+    "beaches": 4.3,
+    "shopping": 4.4,
+    "local_experience": 4.5,
+    "pace": 3.0,
+    "budget": 4.8
+   }
+  },
+  {
+   "id": 6,
+   "name": "Foodie",
+   "emoji": "🍝",
+   "share": 0.131,
+   "centre": [
+    1.45777,
+    -0.44722,
+    -0.27416,
+    -0.33085,
+    -0.39996,
+    -0.2924,
+    0.08915,
+    -0.11661,
+    -0.21501,
+    0.22972
+   ],
+   "centreRaw": {
+    "food": 8.5,
+    "culture_museums": 3.6,
+    "history_landmarks": 3.9,
+    "nightlife": 3.9,
+    "nature_outdoors": 3.6,
+    "beaches": 4.1,
+    "shopping": 5.0,
+    "local_experience": 4.5,
+    "pace": 4.1,
+    "budget": 6.0
+   }
+  }
+ ]
+}

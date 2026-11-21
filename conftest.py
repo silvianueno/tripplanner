@@ -17,10 +17,11 @@ TABLES = {
 
 
 def _reset_all_clients():
-    from backend import db, invoke, notify
+    from backend import db, invoke, notify, profiles
     from llm import bedrock
     from places import storage
     db.reset_clients()
+    profiles.reset_clients()
     notify.reset_client()
     storage.reset_clients()
     bedrock.reset_client()

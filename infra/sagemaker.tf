@@ -20,6 +20,9 @@ locals {
 
   satisfaction_endpoint_arn = "arn:aws:sagemaker:${var.region}:${local.account_id}:endpoint/${local.satisfaction_endpoint}"
   sagemaker_role_arn        = var.create_iam_roles ? one(aws_iam_role.sagemaker[*].arn) : local.lab_role_arn
+
+  # The SageMaker role is shared by every model we serve (satisfaction, traveller profiles)
+  any_sagemaker_model = var.enable_satisfaction_model || var.enable_traveller_profiles
 }
 
 # Official image of the built-in algorithm for the current region
@@ -57,7 +60,7 @@ data "aws_iam_policy_document" "sagemaker" {
   statement {
     sid       = "ReadModelArtifact"
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.datalake.arn}/models/satisfaction/*"]
+    resources = ["${aws_s3_bucket.datalake.arn}/models/satisfaction/*", "${aws_s3_bucket.datalake.arn}/models/profiles/*"]
   }
 
   statement {
@@ -67,9 +70,12 @@ data "aws_iam_policy_document" "sagemaker" {
   }
 
   statement {
-    sid       = "WriteEndpointLogs"
-    actions   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
-    resources = ["arn:aws:logs:${var.region}:${local.account_id}:log-group:/aws/sagemaker/Endpoints/${local.satisfaction_endpoint}:*"]
+    sid     = "WriteEndpointLogs"
+    actions = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
+    resources = [
+      "arn:aws:logs:${var.region}:${local.account_id}:log-group:/aws/sagemaker/Endpoints/${local.satisfaction_endpoint}:*",
+      "arn:aws:logs:${var.region}:${local.account_id}:log-group:/aws/sagemaker/Endpoints/${local.profiles_endpoint}:*",
+    ]
   }
 
   statement {
@@ -80,14 +86,14 @@ data "aws_iam_policy_document" "sagemaker" {
 }
 
 resource "aws_iam_role" "sagemaker" {
-  count = var.enable_satisfaction_model && var.create_iam_roles ? 1 : 0
+  count = local.any_sagemaker_model && var.create_iam_roles ? 1 : 0
 
   name               = "${var.prefix}-sagemaker-role"
   assume_role_policy = data.aws_iam_policy_document.sagemaker_assume.json
 }
 
 resource "aws_iam_role_policy" "sagemaker" {
-  count = var.enable_satisfaction_model && var.create_iam_roles ? 1 : 0
+  count = local.any_sagemaker_model && var.create_iam_roles ? 1 : 0
 
   name   = "${var.prefix}-sagemaker-policy"
   role   = aws_iam_role.sagemaker[0].id

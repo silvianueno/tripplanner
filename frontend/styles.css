@@ -91,7 +91,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-colo
 .invite-row input { margin: 0; }
 
 .members { list-style: none; padding: 0; margin: 0; }
-.members li { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.members li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
 .members li:last-child { border-bottom: 0; }
 .avatar {
   width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
@@ -100,6 +100,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-colo
 .members .check { margin-left: auto; color: var(--muted); font-size: .85rem; }
 .members li.done .check { color: var(--accent); font-weight: 600; }
 .tag { font-size: .72rem; background: var(--line); border-radius: 6px; padding: .1rem .4rem; }
+.profile { font-size: .78rem; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: .1rem .55rem; white-space: nowrap; }
 
 .steps { display: flex; gap: .4rem; list-style: none; padding: 0; margin: 0 0 1rem; counter-reset: s; }
 .steps li {

@@ -18,5 +18,6 @@ enable_analytics  = true
 enable_budget     = false
 alert_email       = ""
 
-# SageMaker Serverless: warning before generating (see INTEGRACION_SAGEMAKER.md)
-enable_satisfaction_model = true
+# SageMaker Serverless (see ml/README.md): traveller profiles (K-Means); the satisfaction warning is off
+enable_satisfaction_model = false # replaced by traveller profiles (the code stays: true brings it back)
+enable_traveller_profiles = true
